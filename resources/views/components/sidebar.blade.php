@@ -1,46 +1,72 @@
-<div class="offcanvas offcanvas-end" tabindex="-1" id="sidebar">
+<div class="offcanvas offcanvas-end luweh-sidebar" tabindex="-1" id="sidebar">
 
     <div class="offcanvas-header">
-        <h5 class="fw-bold">LUWEH Menu</h5>
+        <img src="{{ asset('assets/images/logo.svg') }}" alt="Logo LUWEH" style="height: 36px;">
 
-        <button type="button" class="btn-close" data-bs-dismiss="offcanvas">
-        </button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
 
     <div class="offcanvas-body">
         @php
             $isCourier = request()->is('courier*') || (View::hasSection('role') && trim(View::yieldContent('role')) === 'courier');
+            $isCustomer = auth()->check() && auth()->user()->role === 'customer' && !request()->is('fnb-owner*') && !request()->is('courier*');
         @endphp
 
-        @if ($isCourier)
-            <a href="{{ route('courier.home') }}" class="d-block mb-3 {{ request()->routeIs('courier.home', 'courier.home.alt') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Home
-            </a>
+        <nav class="luweh-sidebar-nav">
+            @if ($isCourier)
+                <a href="{{ route('courier.home') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.home', 'courier.home.alt') ? 'active' : '' }}">
+                    Home
+                </a>
 
-            <a href="{{ route('courier.foodhero') }}" class="d-block mb-3 {{ request()->routeIs('courier.foodhero') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Food Hero
-            </a>
+                <a href="{{ route('courier.foodhero') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.foodhero') ? 'active' : '' }}">
+                    Food Hero
+                </a>
 
-            <a href="{{ route('courier.activity') }}" class="d-block mb-3 {{ request()->routeIs('courier.activity') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Activity
-            </a>
+                <a href="{{ route('courier.activity') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.activity') ? 'active' : '' }}">
+                    Activity
+                </a>
 
-            <a href="{{ route('courier.redeem') }}" class="d-block mb-3 {{ request()->routeIs('courier.redeem') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Redeem Point
-            </a>
-        @else
-            <a href="{{ url('/fnb-owner') }}" class="d-block mb-3 {{ request()->is('fnb-owner') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Your Menu
-            </a>
+                <a href="{{ route('courier.redeem') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.redeem') ? 'active' : '' }}">
+                    Redeem Point
+                </a>
+            @elseif ($isCustomer)
+                <a href="{{ url('/customer-home') }}" class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
+                    Home
+                </a>
 
-            <a href="{{ url('/fnb-owner/order') }}" class="d-block mb-3 {{ request()->is('*order*') ? 'fw-bold text-success' : 'text-dark text-decoration-none' }}">
-                Order
-            </a>
+                <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                    Milestone
+                </a>
+            @else
+                <a href="{{ url('/fnb-owner') }}" class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
+                    Your Menu
+                </a>
 
-            <a href="{{ url('/profile') }}" class="d-block mb-3 text-dark text-decoration-none">
-                Profile
-            </a>
-        @endif
+                <a href="{{ url('/fnb-owner/order') }}" class="luweh-sidebar-link {{ request()->is('*order*') ? 'active' : '' }}">
+                    Order
+                </a>
+
+                <a href="{{ url('/profile') }}" class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
+            @endif
+        </nav>
+
+        @auth
+            <div class="luweh-sidebar-footer">
+                <form action="{{ route('logout') }}" method="POST" class="m-0">
+                    @csrf
+                    <button type="submit" class="luweh-logout-btn">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
+        @endauth
 
     </div>
 </div>

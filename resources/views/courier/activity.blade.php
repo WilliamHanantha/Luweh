@@ -18,12 +18,13 @@
 <div class="foodhero-list" id="activity-list">
     @forelse ($pesanans as $pesanan)
         @php
+            $owner = $pesanan->fnbOwner;
             $resto = $pesanan->restoran;
-            $namaResto = $resto->nama_resto ?? 'Restoran #' . ($pesanan->restoran_id ?? $pesanan->id);
-            $pickupLoc = $resto->alamat ?? 'Lokasi Restoran Belum Diisi';
-            $receiverName = $pesanan->nama_penerima ?? 'Penerima';
-            $deliveryLoc = $pesanan->alamat_pengiriman ?? 'Alamat Pengiriman Belum Diisi';
-            $imageSrc = ($resto && $resto->gambar) ? $resto->gambar : 'assets/images/nasi-goreng.png';
+            $namaResto = $owner->nama_resto ?? $resto->nama_resto ?? 'Restoran #' . $pesanan->id;
+            $pickupLoc = $owner->alamat_resto ?? $resto->alamat ?? 'Lokasi Restoran Belum Diisi';
+            $receiverName = $pesanan->customer->username ?? $pesanan->customer->name ?? $pesanan->nama_penerima ?? 'Penerima';
+            $deliveryLoc = $pesanan->alamat_pengiriman ?? ($pesanan->customer->alamat ?? 'Alamat Pengiriman Belum Diisi');
+            $imageSrc = ($owner && $owner->gambar) ? $owner->gambar : (($resto && $resto->gambar) ? $resto->gambar : 'assets/images/nasi-goreng.png');
             $questNumber = str_pad($pesanan->id, 2, '0', STR_PAD_LEFT);
         @endphp
 

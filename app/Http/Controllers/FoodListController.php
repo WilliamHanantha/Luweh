@@ -3,73 +3,81 @@
 namespace App\Http\Controllers;
 
 use App\Models\DaftarMakanan;
-use App\Models\ItemPesanan;
-use App\Models\Pesanan;
-use App\Models\Restoran;
+use App\Models\User;
+use Illuminate\Http\Request;
 
 class FoodListController extends Controller
 {
-    // UC01: tampilkan makanan yang dijual restoran yang dipilih
-    public function index(Restoran $restoran)
+    // UC01: tampilkan makanan yang dijual fnb-owner (restoran) yang dipilih
+    public function index(User $restoran)
     {
+        abort_if($restoran->role !== 'fnb-owner', 404);
+
         $makanans = $restoran->daftarMakanans()
             ->where('status', true)
             ->get();
 
-        // id makanan yang sudah ada di keranjang, untuk menampilkan tanda centang
-        $dalamKeranjang = ItemPesanan::whereHas('pesanan', fn ($q) => $q->where('status', 'Keranjang'))
-            ->pluck('daftar_makanan_id')
-            ->all();
+        // Ambil kuantitas sementara dari session lokal jika ada untuk resto ini
+        $cart = session('order_cart', []);
+        $keranjangQty = [];
+        if (($cart['fnb_user_id'] ?? null) == $restoran->id) {
+            $keranjangQty = $cart['items'] ?? [];
+        }
 
         return view('customer.food-list', [
-            'restoran' => $restoran,
-            'makanans' => $makanans,
-            'dalamKeranjang' => $dalamKeranjang,
+            'restoran'     => $restoran,
+            'makanans'     => $makanans,
+            'keranjangQty' => $keranjangQty,
         ]);
     }
 
-    // UC02 basic flow dan alternate flow a:
-    // pakai pesanan "Keranjang" yang ada, atau buat baru kalau belum ada.
-    public function tambah(Restoran $restoran, DaftarMakanan $makanan)
+    // UC02: tombol Beli — simpan pilihan menu sementara di session lokal (belum ke database)
+    public function beli(Request $request)
     {
-        abort_if($makanan->restoran_id != $restoran->id, 404);
+        if ($request->isMethod('post')) {
+            $items = collect($request->input('items', []))
+                ->map(fn ($qty) => (int) $qty)
+                ->filter(fn ($qty) => $qty > 0);
 
-        $keranjang = Pesanan::firstOrCreate(['status' => 'Keranjang']);
-
-        ItemPesanan::firstOrCreate(
-            ['pesanan_id' => $keranjang->id, 'daftar_makanan_id' => $makanan->id],
-            ['kuantitas' => 1]
-        );
-
-        return back();
-    }
-
-    // Klik centang lagi: hapus makanan dari pesanan "Keranjang"
-    public function hapus(Restoran $restoran, DaftarMakanan $makanan)
-    {
-        $keranjang = Pesanan::where('status', 'Keranjang')->first();
-
-        if ($keranjang) {
-            $keranjang->itemPesanans()
-                ->where('daftar_makanan_id', $makanan->id)
-                ->delete();
-
-            if ($keranjang->itemPesanans()->count() === 0) {
-                $keranjang->delete();
+            if ($items->isEmpty()) {
+                return back()->with('pesan', 'Tambahkan makanan terlebih dahulu.');
             }
+
+            $restoranId = (int) $request->input('restoran_id');
+            $makanans = DaftarMakanan::whereIn('id', $items->keys())->get()->keyBy('id');
+
+            if ($makanans->isEmpty()) {
+                return back()->with('pesan', 'Tambahkan makanan terlebih dahulu.');
+            }
+
+            $fnbUserId = $restoranId ?: (int) $makanans->first()->penjual_id;
+            $validItems = [];
+
+            foreach ($items as $makananId => $qty) {
+                $makanan = $makanans->get($makananId);
+                if (!$makanan) {
+                    continue;
+                }
+                $validItems[$makanan->id] = min($qty, max(1, (int) $makanan->stok));
+            }
+
+            if (empty($validItems)) {
+                return back()->with('pesan', 'Tambahkan makanan terlebih dahulu.');
+            }
+
+            // Simpan hanya di session lokal, belum membuat row di pesanans
+            session([
+                'order_cart' => [
+                    'fnb_user_id' => $fnbUserId,
+                    'items'       => $validItems,
+                ],
+            ]);
+
+            return redirect('/order-now');
         }
 
-        return back();
-    }
-
-    // UC02: tombol Beli (alternate flow b kalau keranjang kosong)
-    public function beli()
-    {
-        $adaKeranjang = Pesanan::where('status', 'Keranjang')
-            ->whereHas('itemPesanans')
-            ->exists();
-
-        if ($adaKeranjang) {
+        $cart = session('order_cart', []);
+        if (!empty($cart['items'])) {
             return redirect('/order-now');
         }
 

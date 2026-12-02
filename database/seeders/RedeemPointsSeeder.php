@@ -18,8 +18,10 @@ class RedeemPointsSeeder extends Seeder
             ['email' => 'demo.courier@luweh.test'],
             [
                 'name' => 'Demo Courier',
+                'username' => 'demo_courier',
                 'password' => Hash::make('password'),
                 'role' => 'courier',
+                'vehicle_type' => 'Motor',
             ]
         );
 
@@ -28,8 +30,10 @@ class RedeemPointsSeeder extends Seeder
             ['email' => 'demo.customer@luweh.test'],
             [
                 'name' => 'Demo Customer',
+                'username' => 'demo_customer',
                 'password' => Hash::make('password'),
                 'role' => 'customer',
+                'alamat' => 'Jl. Raya ITS, Surabaya',
             ]
         );
 

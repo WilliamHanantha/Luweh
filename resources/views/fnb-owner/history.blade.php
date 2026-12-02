@@ -13,7 +13,10 @@
 
     @forelse ($pesanans as $pesanan)
         @php
-            $customerName = 'Lafuan Igna';
+            $customerName = $pesanan->customer->username
+                ?? $pesanan->customer->name
+                ?? $pesanan->nama_penerima
+                ?? 'Customer';
             $orderNumber  = str_pad($pesanan->id, 2, '0', STR_PAD_LEFT);
             $total        = $pesanan->total_harga;
         @endphp

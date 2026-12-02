@@ -116,8 +116,11 @@ class CourierPesananSeeder extends Seeder
             ],
         ];
 
+        $ownerId = \App\Models\User::where('role', 'fnb-owner')->value('id');
+
         // Pastikan ada sampel makanan di daftar_makanans untuk item_pesanans
         $sampleMakanan = DaftarMakanan::first() ?? DaftarMakanan::create([
+            'penjual_id'   => $ownerId,
             'nama_makanan' => 'Nasi Goreng Spesial',
             'deskripsi'    => 'Nasi goreng lezat dengan bumbu rempah pilihan',
             'harga'        => 20000,
@@ -127,15 +130,13 @@ class CourierPesananSeeder extends Seeder
         ]);
 
         foreach ($pesananDummy as $pData) {
-            $resto = $restoranMap[$pData['resto']];
-
             // Cek apakah pesanan untuk penerima ini sudah ada
             $pesanan = Pesanan::firstOrCreate(
                 [
                     'nama_penerima' => $pData['nama_penerima'],
                 ],
                 [
-                    'restoran_id'       => $resto->id,
+                    'fnb_user_id'       => $ownerId,
                     'alamat_pengiriman' => $pData['alamat_pengiriman'],
                     'status'            => $pData['status'],
                     'metode_pengiriman' => $pData['metode_pengiriman'],
@@ -146,7 +147,7 @@ class CourierPesananSeeder extends Seeder
 
             // Update field jika sudah ada agar sesuai dengan seeder
             $pesanan->update([
-                'restoran_id'       => $resto->id,
+                'fnb_user_id'       => $ownerId,
                 'alamat_pengiriman' => $pData['alamat_pengiriman'],
                 'status'            => $pData['status'],
                 'metode_pengiriman' => $pData['metode_pengiriman'],

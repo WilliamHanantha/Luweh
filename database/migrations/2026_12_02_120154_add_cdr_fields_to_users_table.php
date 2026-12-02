@@ -13,10 +13,18 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('username', 50)->nullable()->unique();
-            $table->string('no_telp', 50)->nullable();
-            $table->string('loc_detail', 50)->nullable();   // Akun Pelanggan
-            $table->string('vehicle_type', 50)->nullable(); // Akun Kurir
+            if (!Schema::hasColumn('users', 'username')) {
+                $table->string('username', 50)->nullable()->unique();
+            }
+            if (!Schema::hasColumn('users', 'no_telp')) {
+                $table->string('no_telp', 50)->nullable();
+            }
+            if (!Schema::hasColumn('users', 'loc_detail')) {
+                $table->string('loc_detail', 50)->nullable();   // Akun Pelanggan
+            }
+            if (!Schema::hasColumn('users', 'vehicle_type')) {
+                $table->string('vehicle_type', 50)->nullable(); // Akun Kurir
+            }
         });
     }
 

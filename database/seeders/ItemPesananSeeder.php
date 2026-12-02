@@ -60,12 +60,12 @@ class ItemPesananSeeder extends Seeder
             ],
         ];
 
-        // Pastikan restoran ada
-        $restoran = Restoran::first();
+        // Pastikan owner fnb-owner ada
+        $ownerId = \App\Models\User::where('role', 'fnb-owner')->value('id');
 
         // Buat satu pesanan induk untuk semua item dummy ini dengan status 'new'
         $pesanan = Pesanan::create([
-            'restoran_id'       => $restoran?->id,
+            'fnb_user_id'       => $ownerId,
             'status'            => 'new',
             'metode_pengiriman' => 'Delivery',
             'alamat_pengiriman' => 'Jl. Contoh No. 1, Surabaya',
@@ -76,6 +76,7 @@ class ItemPesananSeeder extends Seeder
         $totalHarga = 0;
 
         foreach ($menuDummy as $index => $menu) {
+            $menu['penjual_id'] = $ownerId;
             // firstOrCreate agar tidak duplikat jika seeder dijalankan ulang
             $makanan = DaftarMakanan::firstOrCreate(
                 ['nama_makanan' => $menu['nama_makanan']],

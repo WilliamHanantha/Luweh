@@ -9,8 +9,12 @@ class DaftarMakananController extends Controller
 {
     public function index()
     {
+        $daftarMakanan = auth()->check()
+            ? DaftarMakanan::where('penjual_id', auth()->id())->get()
+            : DaftarMakanan::all();
+
         return view('fnb-owner.yourMenu', [
-            'daftarMakanan' => DaftarMakanan::all()
+            'daftarMakanan' => $daftarMakanan
         ]);
     }
 
@@ -27,6 +31,9 @@ class DaftarMakananController extends Controller
 
         $validatedData['stok'] = $validatedData['stok'] ?? 0;
         $validatedData['status'] = $validatedData['status'] ?? false;
+        $validatedData['penjual_id'] = $request->input('penjual_id')
+            ?? auth()->id()
+            ?? \App\Models\User::where('role', 'fnb-owner')->value('id');
 
         if ($request->hasFile('image')) {
             $imageFile = $request->file('image');
@@ -41,12 +48,14 @@ class DaftarMakananController extends Controller
             return response()->json($makanan, 201);
         }
 
-        return redirect('/your-menu')->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil ditambahkan!');
+        return redirect('/fnb-owner')
+            ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil ditambahkan!');
     }
 
     public function setQuantity($id)
     {
         $makanan = DaftarMakanan::findOrFail($id);
+
         return view('fnb-owner.setQuantity', compact('makanan'));
     }
 
@@ -58,10 +67,11 @@ class DaftarMakananController extends Controller
 
         $makanan = DaftarMakanan::findOrFail($id);
         $makanan->stok = (int) $request->stok;
-        $makanan->status = true; // Aktifkan menu saat berhasil di-post
+        $makanan->status = true;
         $makanan->save();
 
-        return redirect('/your-menu')->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil di-post dengan stok ' . $makanan->stok . '!');
+        return redirect('/fnb-owner')
+            ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil di-post dengan stok ' . $makanan->stok . '!');
     }
 
     public function create()
@@ -72,6 +82,7 @@ class DaftarMakananController extends Controller
     public function edit($id)
     {
         $makanan = DaftarMakanan::findOrFail($id);
+
         return view('fnb-owner.editMakanan', compact('makanan'));
     }
 
@@ -95,18 +106,21 @@ class DaftarMakananController extends Controller
 
         $makanan->update($validatedData);
 
-        return redirect('/your-menu')->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil diperbarui!');
+        return redirect('/fnb-owner')
+            ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil diperbarui!');
     }
 
     public function toggleStatus($id)
     {
         $makanan = DaftarMakanan::findOrFail($id);
+
         if ($makanan->status) {
             $makanan->status = false;
             $makanan->stok = 0;
             $makanan->save();
 
-            return redirect()->back()->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil dinonaktifkan!');
+            return redirect('/fnb-owner')
+                ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil dinonaktifkan!');
         }
 
         return redirect('/fnb-owner/' . $id . '/set-quantity');
@@ -124,6 +138,7 @@ class DaftarMakananController extends Controller
             ]);
         }
 
-        return redirect('/your-menu')->with('success', 'Menu "' . $nama . '" berhasil dihapus!');
+        return redirect('/fnb-owner')
+            ->with('success', 'Menu "' . $nama . '" berhasil dihapus!');
     }
 }

@@ -1,74 +1,117 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CourierController;
+use App\Http\Controllers\DaftarMakananController;
+use App\Http\Controllers\FoodListController;
+use App\Http\Controllers\MilestoneController;
+use App\Http\Controllers\OrderNowController;
 use App\Http\Controllers\PenukaranPoinController;
+use App\Http\Controllers\PesananController;
+use App\Http\Controllers\RestoranController;
 
+/*
+|--------------------------------------------------------------------------
+| Public / Authentication Routes
+|--------------------------------------------------------------------------
+*/
 Route::get('/', function () {
-    return view('home');
+    return view('login.option');
+})->name('option');
+
+Route::get('/signup-as', function () {
+    return view('login.role', ['mode' => 'signup']);
+})->name('signup.role');
+
+Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::prefix('signup')->group(function () {
+    Route::get('/customer', [AuthController::class, 'showSignupCustomer'])->name('signup.customer');
+    Route::post('/customer', [AuthController::class, 'registerCustomer'])->name('signup.customer.post');
+
+    Route::get('/fnb-owner', [AuthController::class, 'showSignupFnbOwner'])->name('signup.fnb-owner');
+    Route::post('/fnb-owner', [AuthController::class, 'registerFnbOwner'])->name('signup.fnb-owner.post');
+
+    Route::get('/courrier', [AuthController::class, 'showSignupCourrier'])->name('signup.courrier');
+    Route::post('/courrier', [AuthController::class, 'registerCourrier'])->name('signup.courrier.post');
 });
 
-// UC 01
-Route::get('/customer-home', [App\Http\Controllers\RestoranController::class, 'index']);
+/*
+|--------------------------------------------------------------------------
+| Customer Routes (Role: customer)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    // UC 01
+    Route::get('/customer-home', [RestoranController::class, 'index']);
 
+    // UC 07 - Milestone / Sertifikat Kontribusi
+    Route::get('/milestone', [MilestoneController::class, 'index'])->name('milestone');
+    Route::post('/milestone/download', [MilestoneController::class, 'downloadCertificate'])->name('milestone.download');
 
- // UC07 - Milestone / Sertifikat Kontribusi
-Route::get('/milestone', [\App\Http\Controllers\MilestoneController::class, 'index'])
-    ->name('milestone');
+    // UC 02
+    Route::get('/order-now', [OrderNowController::class, 'index']);
+    Route::post('/order-now/item/{id}/tambah', [OrderNowController::class, 'tambah']);
+    Route::post('/order-now/item/{id}/kurang', [OrderNowController::class, 'kurang']);
+    Route::post('/order-now/alamat', [OrderNowController::class, 'updateAddress'])->name('order.update-address');
+    Route::match(['get', 'post'], '/your-order', [OrderNowController::class, 'yourOrder'])->name('order.your-order');
+    Route::post('/confirm-order', [OrderNowController::class, 'confirmOrder'])->name('order.confirm');
 
-Route::post('/milestone/download', [\App\Http\Controllers\MilestoneController::class, 'downloadCertificate'])
-    ->name('milestone.download');
-
-
-// UC 02
-Route::get('/order-now', [App\Http\Controllers\OrderNowController::class, 'index']);
-Route::post('/order-now/item/{id}/tambah', [App\Http\Controllers\OrderNowController::class, 'tambah']);
-Route::post('/order-now/item/{id}/kurang', [App\Http\Controllers\OrderNowController::class, 'kurang']);
-
-// UC 01 & UC 02: Food List
-Route::get('/food-list/{restoran}', [App\Http\Controllers\FoodListController::class, 'index']);
-Route::post('/food-list/{restoran}/makanan/{makanan}/tambah', [App\Http\Controllers\FoodListController::class, 'tambah']);
-Route::post('/food-list/{restoran}/makanan/{makanan}/hapus', [App\Http\Controllers\FoodListController::class, 'hapus']);
-Route::get('/beli', [App\Http\Controllers\FoodListController::class, 'beli']);
-
-Route::get('/your-menu', [App\Http\Controllers\DaftarMakananController::class, 'index']);
-Route::get('/set-quantity/{id}', [App\Http\Controllers\DaftarMakananController::class, 'setQuantity']);
-Route::post('/set-quantity/{id}', [App\Http\Controllers\DaftarMakananController::class, 'confirmQuantity']);
-
-Route::group(['prefix' => 'fnb-owner'], function () {
-    Route::get('/', [App\Http\Controllers\DaftarMakananController::class, 'index']);
-    Route::post('/store', [App\Http\Controllers\DaftarMakananController::class, 'store']);
-    Route::get('/create', [App\Http\Controllers\DaftarMakananController::class, 'create']);
-    Route::get('/{id}/edit', [App\Http\Controllers\DaftarMakananController::class, 'edit'])->name('makanan.edit');
-    Route::put('/{id}', [App\Http\Controllers\DaftarMakananController::class, 'update'])->name('makanan.update');
-    Route::get('/{id}/set-quantity', [App\Http\Controllers\DaftarMakananController::class, 'setQuantity'])->name('makanan.set-quantity');
-    Route::post('/{id}/confirm-quantity', [App\Http\Controllers\DaftarMakananController::class, 'confirmQuantity'])->name('makanan.confirm-quantity');
-    Route::post('/{id}/toggle-status', [App\Http\Controllers\DaftarMakananController::class, 'toggleStatus'])->name('makanan.toggle-status');
-    Route::delete('/{id}', [App\Http\Controllers\DaftarMakananController::class, 'destroy'])->name('makanan.destroy');
-    Route::get('/order', [App\Http\Controllers\PesananController::class, 'order'])->name('fnb-owner.order');
-    Route::get('/history', [App\Http\Controllers\PesananController::class, 'history'])->name('fnb-owner.history');
-    // AJAX: tandai pesanan sudah diambil driver (ubah status pesanan menjadi 'picked up')
-    Route::post('/order/pesanan/{id}/pickup', [App\Http\Controllers\PesananController::class, 'updateStatusDriver'])->name('fnb-owner.order.pickup');
+    // UC 01 & UC 02: Food List
+    Route::get('/food-list/{restoran}', [FoodListController::class, 'index']);
+    Route::post('/food-list/{restoran}/makanan/{makanan}/tambah', [FoodListController::class, 'tambah']);
+    Route::post('/food-list/{restoran}/makanan/{makanan}/hapus', [FoodListController::class, 'hapus']);
+    Route::match(['get', 'post'], '/beli', [FoodListController::class, 'beli']);
 });
 
+/*
+|--------------------------------------------------------------------------
+| FnB Owner Routes (Role: fnb-owner)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:fnb-owner'])->group(function () {
+    Route::get('/your-menu', [DaftarMakananController::class, 'index']);
+    Route::get('/set-quantity/{id}', [DaftarMakananController::class, 'setQuantity']);
+    Route::post('/set-quantity/{id}', [DaftarMakananController::class, 'confirmQuantity']);
 
+    Route::prefix('fnb-owner')->group(function () {
+        Route::get('/', [DaftarMakananController::class, 'index']);
+        Route::post('/store', [DaftarMakananController::class, 'store']);
+        Route::get('/create', [DaftarMakananController::class, 'create']);
+        Route::get('/{id}/edit', [DaftarMakananController::class, 'edit'])->name('makanan.edit');
+        Route::put('/{id}', [DaftarMakananController::class, 'update'])->name('makanan.update');
+        Route::get('/{id}/set-quantity', [DaftarMakananController::class, 'setQuantity'])->name('makanan.set-quantity');
+        Route::post('/{id}/confirm-quantity', [DaftarMakananController::class, 'confirmQuantity'])->name('makanan.confirm-quantity');
+        Route::post('/{id}/toggle-status', [DaftarMakananController::class, 'toggleStatus'])->name('makanan.toggle-status');
+        Route::delete('/{id}', [DaftarMakananController::class, 'destroy'])->name('makanan.destroy');
 
-// Courier Routes
-Route::group(['prefix' => 'courier'], function () {
-    Route::get('/', function () {
-        return view('courier.courierhome');
-    })->name('courier.home');
+        Route::get('/order', [PesananController::class, 'order'])->name('fnb-owner.order');
+        Route::get('/history', [PesananController::class, 'history'])->name('fnb-owner.history');
+        Route::post('/order/pesanan/{id}/pickup', [PesananController::class, 'updateStatusDriver'])->name('fnb-owner.order.pickup');
+    });
+});
 
-    Route::get('/food-hero', [\App\Http\Controllers\CourierController::class, 'foodHero'])->name('courier.foodhero');
-    Route::post('/order/{id}/pick', [\App\Http\Controllers\CourierController::class, 'pickOrder'])->name('courier.order.pick');
+/*
+|--------------------------------------------------------------------------
+| Courier Routes (Role: courrier / courier)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:courrier,courier'])->prefix('courier')->group(function () {
+    Route::get('/', [CourierController::class, 'foodHero'])->name('courier.home');
 
-    Route::get('/activity', [\App\Http\Controllers\CourierController::class, 'activity'])->name('courier.activity');
-    Route::get('/activity/history', [\App\Http\Controllers\CourierController::class, 'history'])->name('courier.history');
-    Route::get('/history', [\App\Http\Controllers\CourierController::class, 'history']);
-    Route::post('/order/{id}/deliver', [\App\Http\Controllers\CourierController::class, 'deliverOrder'])->name('courier.order.deliver');
+    Route::get('/food-hero', [CourierController::class, 'foodHero'])->name('courier.foodhero');
+    Route::post('/order/{id}/pick', [CourierController::class, 'pickOrder'])->name('courier.order.pick');
 
-    // UC14 - Redeem Points
-Route::get('/redeem-points', [\App\Http\Controllers\PenukaranPoinController::class, 'index'])->name('courier.redeem');
-Route::get('/redeem-points/{id}/confirm', [\App\Http\Controllers\PenukaranPoinController::class, 'confirm'])->name('courier.redeem.confirm');
-Route::post('/redeem-points/{id}/redeem', [\App\Http\Controllers\PenukaranPoinController::class, 'redeem'])->name('courier.redeem.store');
+    Route::get('/activity', [CourierController::class, 'activity'])->name('courier.activity');
+    Route::get('/activity/history', [CourierController::class, 'history'])->name('courier.history');
+    Route::get('/history', [CourierController::class, 'history']);
+    Route::post('/order/{id}/deliver', [CourierController::class, 'deliverOrder'])->name('courier.order.deliver');
 
+    // UC 14 - Redeem Points
+    Route::get('/redeem-points', [PenukaranPoinController::class, 'index'])->name('courier.redeem');
+    Route::get('/redeem-points/{id}/confirm', [PenukaranPoinController::class, 'confirm'])->name('courier.redeem.confirm');
+    Route::post('/redeem-points/{id}/redeem', [PenukaranPoinController::class, 'redeem'])->name('courier.redeem.store');
 });

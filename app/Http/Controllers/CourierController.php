@@ -8,13 +8,13 @@ use Illuminate\Http\Request;
 class CourierController extends Controller
 {
     /**
-     * Halaman Food Hero: hanya menampilkan pesanan yang statusnya 'picked up' (siap diantar).
+     * Halaman Food Hero: menampilkan pesanan berstatus 'new' yang belum diambil courier manapun.
      */
     public function foodHero()
     {
-        $pesanans = Pesanan::with(['restoran', 'itemPesanans.daftarMakanan'])
-            ->whereNotNull('nama_penerima')
-            ->where('status', 'picked up')
+        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
+            ->where('status', 'new')
+            ->whereNull('courier_user_id')
             ->orderBy('id', 'asc')
             ->get();
 
@@ -22,14 +22,20 @@ class CourierController extends Controller
     }
 
     /**
-     * Courier mengambil pesanan: status berubah menjadi 'on-delivery'
-     * dan pesanan dipindah ke halaman Activity.
+     * Courier menekan Pick This Order:
+     * status berubah menjadi 'assigned' dan courier_user_id diisi ID courier yang login
+     * agar tidak bisa diambil courier lain.
      */
     public function pickOrder(Request $request, $id)
     {
-        $pesanan = Pesanan::findOrFail($id);
+        $pesanan = Pesanan::where('id', $id)
+            ->where('status', 'new')
+            ->whereNull('courier_user_id')
+            ->firstOrFail();
+
         $pesanan->update([
-            'status' => 'on-delivery',
+            'status'          => 'assigned',
+            'courier_user_id' => auth()->id(),
         ]);
 
         if ($request->expectsJson() || $request->ajax()) {
@@ -44,13 +50,13 @@ class CourierController extends Controller
     }
 
     /**
-     * Halaman Activity: menampilkan pesanan kurir yang sedang aktif diantar ('on-delivery').
+     * Halaman Activity: menampilkan pesanan milik courier ini yang sedang aktif ('assigned' atau 'picked up').
      */
     public function activity()
     {
-        $pesanans = Pesanan::with(['restoran', 'itemPesanans.daftarMakanan'])
-            ->whereNotNull('nama_penerima')
-            ->where('status', 'on-delivery')
+        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
+            ->where('courier_user_id', auth()->id())
+            ->whereIn('status', ['assigned', 'picked up'])
             ->orderByDesc('updated_at')
             ->get();
 
@@ -58,12 +64,15 @@ class CourierController extends Controller
     }
 
     /**
-     * Courier menyelesaikan pengiriman: status berubah menjadi 'completed'
+     * Courier menekan Delivered: status berubah menjadi 'completed'
      * dan pesanan masuk ke riwayat (History).
      */
     public function deliverOrder(Request $request, $id)
     {
-        $pesanan = Pesanan::findOrFail($id);
+        $pesanan = Pesanan::where('id', $id)
+            ->where('courier_user_id', auth()->id())
+            ->firstOrFail();
+
         $pesanan->update([
             'status' => 'completed',
         ]);
@@ -80,13 +89,13 @@ class CourierController extends Controller
     }
 
     /**
-     * Halaman History kurir: menampilkan pesanan yang sudah selesai diantar ('completed').
+     * Halaman History kurir: menampilkan pesanan milik courier ini yang sudah 'completed'.
      */
     public function history()
     {
-        $pesanans = Pesanan::with(['restoran', 'itemPesanans.daftarMakanan'])
-            ->whereNotNull('nama_penerima')
-            ->whereIn('status', ['completed', 'complete', 'finished'])
+        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
+            ->where('courier_user_id', auth()->id())
+            ->whereIn('status', ['completed', 'complete'])
             ->orderByDesc('updated_at')
             ->get();
 

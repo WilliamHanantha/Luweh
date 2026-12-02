@@ -22,9 +22,15 @@ class User extends Authenticatable
         'name',
         'username',
         'email',
+        'no_telepon',
         'no_telp',
         'password',
         'role',
+        'nama_resto',
+        'alamat_resto',
+        'rating',
+        'gambar',
+        'alamat',
         'loc_detail',
         'vehicle_type',
     ];
@@ -60,5 +66,10 @@ class User extends Authenticatable
     public function penukaranPoints()
     {
         return $this->hasMany(PenukaranPoin::class);
+    }
+
+    public function daftarMakanans()
+    {
+        return $this->hasMany(DaftarMakanan::class, 'penjual_id');
     }
 }

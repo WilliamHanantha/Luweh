@@ -22,27 +22,53 @@
 @endpush
 
 @section('content')
-    {{-- Search bar: tampilan saja, belum berfungsi --}}
-    <div class="resto-search mb-4">
-        <input type="text" class="form-control border-0 shadow-none" placeholder="Search food here" disabled>
-    </div>
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show custom-alert" role="alert">
+            <span>{{ session('success') }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
+    {{-- Form Search Resto --}}
+    <form action="{{ url('/customer-home') }}" method="GET" class="resto-search d-flex align-items-center mb-4">
+        <input type="text"
+               name="search"
+               class="form-control border-0 shadow-none bg-transparent"
+               placeholder="Search resto here"
+               value="{{ $search ?? '' }}">
+
+        @if (!empty($search))
+            <a href="{{ url('/customer-home') }}" class="text-secondary text-decoration-none px-2" title="Reset pencarian">&times;</a>
+        @endif
+
+        <button type="submit" class="btn btn-link text-success p-0 pe-1" aria-label="Search">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#556b16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+        </button>
+    </form>
 
     <div class="d-flex justify-content-between align-items-center mb-5">
-        <h5 class="resto-title fw-bold mb-0">Recommendation</h5>
-        <a href="#" class="resto-viewall text-decoration-none">View All</a>
+        <h5 class="resto-title fw-bold mb-0">
+            {{ !empty($search) ? 'Search Result' : 'Recommendation' }}
+        </h5>
+        <a href="{{ url('/customer-home') }}" class="resto-viewall text-decoration-none">View All</a>
     </div>
 
     @forelse ($restorans as $resto)
         <a href="/food-list/{{ $resto->id }}" class="resto-card d-block text-decoration-none mb-3">
             <div class="resto-img">
-                <img src="{{ asset('assets/images/food-placeholder.svg') }}" alt="{{ $resto->nama_resto }}">
+                <img src="{{ asset($resto->gambar ?: 'assets/images/food-placeholder.svg') }}"
+                     alt="{{ $resto->nama_resto }}"
+                     onerror="this.onerror=null;this.src='{{ asset('assets/images/food-placeholder.svg') }}';">
             </div>
             <div class="resto-body d-flex justify-content-between align-items-center">
                 <div>
                     <div class="resto-name">{{ $resto->nama_resto }}</div>
-                    <div class="resto-dist">{{ number_format($resto->jarak, 1) }} km</div>
+                    <div class="resto-dist">{{ $resto->alamat_resto }}</div>
                 </div>
-                <div class="resto-rating">{{ number_format($resto->rating, 1) }} &#9733;</div>
+                <div class="resto-rating">{{ number_format($resto->rating ?? 0, 1) }} &#9733;</div>
             </div>
         </a>
     @empty

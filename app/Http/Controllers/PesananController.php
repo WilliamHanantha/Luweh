@@ -8,13 +8,14 @@ use Illuminate\Http\Request;
 class PesananController extends Controller
 {
     /**
-     * Halaman Order: tampilkan pesanan yang statusnya 'new',
-     * lengkap dengan semua item makanan (dari item_pesanans -> daftar_makanans).
+     * Halaman Order FnB Owner:
+     * tampilkan pesanan milik resto ini yang statusnya 'new' atau 'assigned' (belum diambil courier dari resto).
      */
     public function order()
     {
-        $pesanans = Pesanan::with('itemPesanans.daftarMakanan')
-            ->where('status', 'new')
+        $pesanans = Pesanan::with(['customer', 'itemPesanans.daftarMakanan'])
+            ->when(auth()->check(), fn ($q) => $q->where('fnb_user_id', auth()->id()))
+            ->whereIn('status', ['new', 'assigned'])
             ->orderBy('id', 'asc')
             ->get();
 
@@ -22,12 +23,14 @@ class PesananController extends Controller
     }
 
     /**
-     * Halaman History: tampilkan pesanan yang statusnya 'picked up', 'on-delivery', atau 'completed'.
+     * Halaman History FnB Owner:
+     * tampilkan pesanan milik resto ini yang sudah 'picked up' atau 'completed'.
      */
     public function history()
     {
-        $pesanans = Pesanan::with('itemPesanans.daftarMakanan')
-            ->whereIn('status', ['picked up', 'on-delivery', 'complete', 'completed'])
+        $pesanans = Pesanan::with(['customer', 'itemPesanans.daftarMakanan'])
+            ->when(auth()->check(), fn ($q) => $q->where('fnb_user_id', auth()->id()))
+            ->whereIn('status', ['picked up', 'completed', 'complete'])
             ->orderByDesc('updated_at')
             ->get();
 
@@ -35,11 +38,19 @@ class PesananController extends Controller
     }
 
     /**
-     * AJAX / POST: update status pesanan menjadi 'picked up'.
+     * AJAX / POST: FnB Owner menekan Picked Up by Driver/Courier -> status menjadi 'picked up'.
      */
     public function updateStatusDriver(Request $request, $id)
     {
         $pesanan = Pesanan::findOrFail($id);
+
+        if ($pesanan->status !== 'assigned') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pesanan belum diambil oleh courier (status harus assigned).',
+            ], 422);
+        }
+
         $pesanan->update(['status' => 'picked up']);
 
         return response()->json([
