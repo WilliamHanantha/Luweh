@@ -63,7 +63,7 @@
             @endphp
             <div class="header-action {{ $showHistory ? '' : 'd-none' }}">
                 <a href="{{ $historyUrl }}" class="header-history-btn" aria-label="History" title="History">
-                    <img src="{{ asset('assets/images/history.svg') }}" alt="History" class="history-icon">
+                    <img src="{{ asset('assets/images/history.png') }}" alt="History" class="history-icon">
                 </a>
             </div>
         </div>
