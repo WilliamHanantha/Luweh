@@ -26,7 +26,7 @@ class RestoranDemoSeeder extends Seeder
             ],
             [
                 'nama_resto' => 'Lontong Balap Pak Gendut', 'alamat_resto' => 'Jl. Kranggan No. 60, Surabaya',
-                'rating' => 4.5, 'jarak' => 4.20,
+                'rating' => 4.5, 'jarak' => 6.80,
                 'menu' => [
                     ['Lontong Balap', 'Lontong, tauge, lentho, petis', 10000, 9, 'soto-ayam.svg'],
                     ['Sate Kerang', 'Sate kerang bumbu kecap', 8000, 6, 'sate-ayam.svg'],
