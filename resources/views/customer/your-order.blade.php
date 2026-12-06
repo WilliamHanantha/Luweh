@@ -144,16 +144,11 @@
         @endif
     </div>
 
-    {{-- Card 2: Price, Shipping, Total Price --}}
+    {{-- Card 2: Price, Total Price --}}
     <div class="yo-card">
         <div class="yo-price-row">
             <span>Price</span>
             <span>{{ number_format($price, 0, ',', '.') }}</span>
-        </div>
-
-        <div class="yo-price-row">
-            <span>Shipping</span>
-            <span>{{ number_format($shipping, 0, ',', '.') }}</span>
         </div>
 
         <div class="yo-price-row total">
