@@ -34,6 +34,18 @@ body {
     color: white;
 }
 
+/* Logo header: HP 40px, laptop 56px, lebar mengikuti proporsi */
+.header-logo {
+    height: 40px;
+    width: auto;
+}
+
+@media (min-width: 768px) {
+    .header-logo {
+        height: 56px;
+    }
+}
+
 /* PAGE HEADER */
 .page-header {
     background-color: #86a333;

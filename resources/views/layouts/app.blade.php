@@ -19,7 +19,7 @@
     <!-- HEADER -->
     <header class="header">
         <div class="d-flex justify-content-between align-items-center">
-            <img src="{{ asset('assets/images/logo.svg') }}" alt="Logo LUWEH">
+            <img src="{{ asset('assets/images/logo.svg') }}" alt="Logo LUWEH" class="header-logo">
 
             <button class="btn text-white fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
                 ☰
