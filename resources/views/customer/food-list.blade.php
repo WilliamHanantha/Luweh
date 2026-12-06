@@ -39,6 +39,16 @@
         .resto-info-name { font-size: 22px; font-weight: 800; color: #4f6a12; margin: 0; }
         .resto-info-meta { font-size: 13px; color: #8a9f2e; }
         .resto-info-rating { font-size: 15px; font-weight: 800; color: #8a9f2e; white-space: nowrap; }
+                /* Pop up bertema LUWEH, pengganti alert() bawaan browser */
+        .luweh-popup-backdrop { position: fixed; inset: 0; background: rgba(38, 52, 8, .45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 2000; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s ease; }
+        .luweh-popup-backdrop.show { opacity: 1; visibility: visible; }
+        .luweh-popup { background: #fff; border-radius: 28px; padding: 28px 24px 24px; width: 100%; max-width: 340px; text-align: center; box-shadow: 0 12px 32px rgba(0,0,0,.25); transform: translateY(12px) scale(.96); transition: transform .2s ease; }
+        .luweh-popup-backdrop.show .luweh-popup { transform: translateY(0) scale(1); }
+        .luweh-popup-icon { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 50%; background: #ffd62e; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+        .luweh-popup-title { font-size: 18px; font-weight: 800; color: #4f6a12; margin-bottom: 6px; }
+        .luweh-popup-text { font-size: 14px; color: #6b7a3a; margin-bottom: 20px; }
+        .luweh-popup-btn { background: #ffd62e; color: #4f6a12; border: 0; border-radius: 30px; padding: 10px 40px; font-weight: 800; letter-spacing: .5px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,.2); transition: transform .15s ease; }
+        .luweh-popup-btn:hover { transform: translateY(-2px); }
     </style>
 @endpush
 
@@ -80,12 +90,12 @@
                 <button type="button"
                         class="food-add js-btn-init {{ $initQty > 0 ? 'd-none' : '' }}"
                         aria-label="Tambah ke keranjang" title="Tambah ke keranjang">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4f6a12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="9" cy="20" r="1.4"></circle>
-                        <circle cx="18" cy="20" r="1.4"></circle>
-                        <path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 7H6.2"></path>
-                        <line x1="13" y1="9" x2="13" y2="14"></line>
-                        <line x1="10.5" y1="11.5" x2="15.5" y2="11.5"></line>
+                     {{-- Ikon keranjang (solid) dengan tanda + --}}
+                    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#4f6a12" d="M1 3a1 1 0 0 1 1-1h2.2a1 1 0 0 1 1 .8L5.6 5H21a1 1 0 0 1 1 1.2l-1.8 7.3A2 2 0 0 1 18.2 15H8.1l.3 1.5H19a1 1 0 1 1 0 2H7.6a1 1 0 0 1-1-.8L3.4 4H2a1 1 0 0 1-1-1z"/>
+                        <circle fill="#4f6a12" cx="9" cy="21" r="1.8"/>
+                        <circle fill="#4f6a12" cx="18" cy="21" r="1.8"/>
+                        <path d="M13.5 7.5v5M11 10h5" stroke="#ffd62e" stroke-width="2" stroke-linecap="round"/>
                     </svg>
                 </button>
 
@@ -121,11 +131,48 @@
         <div id="beliInputs"></div>
         <button type="submit" class="food-buy">Beli</button>
     </form>
+
+    {{-- Pop up bertema LUWEH (tersembunyi sampai dipanggil lewat showPopup) --}}
+    <div class="luweh-popup-backdrop" id="luwehPopup" role="dialog" aria-modal="true" aria-labelledby="luwehPopupTitle">
+        <div class="luweh-popup">
+            <div class="luweh-popup-icon">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#4f6a12" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="20" r="1.4"></circle>
+                    <circle cx="18" cy="20" r="1.4"></circle>
+                    <path d="M2 3h3l2.6 12.4a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 7H6.2"></path>
+                </svg>
+            </div>
+            <div class="luweh-popup-title" id="luwehPopupTitle">Oops!</div>
+            <div class="luweh-popup-text" id="luwehPopupText"></div>
+            <button type="button" class="luweh-popup-btn" id="luwehPopupOk">OK</button>
+        </div>
+    </div>
 @endsection
 
 @push('scripts')
     <script>
+        // Pop up bertema LUWEH, pengganti alert()
+        function showPopup(pesan) {
+            const popup = document.getElementById('luwehPopup');
+            document.getElementById('luwehPopupText').textContent = pesan;
+            popup.classList.add('show');
+            document.getElementById('luwehPopupOk').focus();
+        }
+
+        function hidePopup() {
+            document.getElementById('luwehPopup').classList.remove('show');
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
+            // Tutup pop up: tombol OK, klik area gelap di luar kotak, atau tombol Esc
+            document.getElementById('luwehPopupOk').addEventListener('click', hidePopup);
+            document.getElementById('luwehPopup').addEventListener('click', function (e) {
+                if (e.target === this) hidePopup();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') hidePopup();
+            });
+
             const quantities = {};
             const cards = document.querySelectorAll('.food-card[data-food-id]');
 
@@ -160,7 +207,7 @@
 
                 btnInit.addEventListener('click', function () {
                     if (maxStok <= 0) {
-                        alert('Stok makanan habis.');
+                        showPopup('Stok makanan habis.');
                         return;
                     }
                     qty = 1;
@@ -189,7 +236,8 @@
                 const entries = Object.entries(quantities).filter(([, q]) => q > 0);
                 if (entries.length === 0) {
                     e.preventDefault();
-                    alert('Tambahkan makanan terlebih dahulu.');
+                    // UC02 alur alternatif b: Beli tanpa makanan
+                    showPopup('Tambahkan makanan terlebih dahulu.');
                     return;
                 }
 
@@ -202,10 +250,11 @@
                     beliInputs.appendChild(input);
                 });
             });
+
+            // Pesan dari server (misalnya validasi di FoodListController)
+            @if (session('pesan'))
+                showPopup(@json(session('pesan')));
+            @endif
         });
     </script>
-
-    @if (session('pesan'))
-        <script>alert(@json(session('pesan')));</script>
-    @endif
 @endpush

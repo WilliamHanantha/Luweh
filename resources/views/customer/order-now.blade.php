@@ -8,158 +8,643 @@
 
 @push('styles')
     <style>
-        .order-resto { color: #6b8a1f; font-weight: 700; margin: 8px 0 16px; }
-        .order-card { display: flex; justify-content: space-between; gap: 12px; background: #eef2e2; border: 1px solid #dfe5c8; border-radius: 32px; padding: 18px 22px; margin-bottom: 18px; box-shadow: 0 2px 6px rgba(0,0,0,.1); }
-        .order-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
-        .order-name { font-size: 22px; font-weight: 800; color: #4f6a12; margin: 0 0 6px; padding-bottom: 8px; border-bottom: 2px solid #c9d49a; }
-        .order-stock { font-weight: 700; color: #4f6a12; margin-bottom: 14px; }
-        .order-amount { font-weight: 700; color: #8a9f2e; font-size: 18px; }
-        .order-side { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 12px; flex-shrink: 0; }
-        .order-img { width: 72px; height: 72px; max-width: 72px; border-radius: 50%; object-fit: cover; background: #6b8a1f; }
-        .qty { display: flex; align-items: center; gap: 8px; }
-        .qty form { margin: 0; }
-        .qty-btn { width: 28px; height: 28px; border-radius: 50%; border: 0; background: #8a9f2e; color: #fff; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
-        .qty-num { min-width: 28px; height: 28px; border: 1px solid #8a9f2e; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: #4f6a12; }
+        /* ===== Daftar makanan: HP 1 kolom, layar lebar kartu berjejer (min. 380px per kartu) ===== */
+        .order-items {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
 
-        .order-summary-card { background: #eef2e2; border: 1px solid #dfe5c8; border-radius: 24px; padding: 18px 22px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-        .summary-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; color: #556b16; margin-bottom: 6px; }
-        .summary-row.total { font-size: 17px; font-weight: 800; color: #4f6a12; margin-bottom: 0; padding-top: 8px; border-top: 1.5px solid #c9d49a; }
+        @media (min-width: 768px) {
+            .order-items {
+                grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+            }
+        }
 
-        .address-label { font-size: 13px; font-weight: 700; color: #8a9f2e; margin-bottom: 4px; }
-        .address-value { font-size: 15px; font-weight: 700; color: #4f6a12; line-height: 1.4; }
-        .btn-edit-addr { background: #fff; border: 1.5px solid #8a9f2e; color: #556b16; border-radius: 20px; padding: 4px 14px; font-size: 12px; font-weight: 700; cursor: pointer; }
-        .btn-edit-addr:hover { background: #8a9f2e; color: #fff; }
+        .order-items .order-card {
+            margin-bottom: 0;
+        }
 
-        .order-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 28px 0 40px; }
-        .btn-pill-green { width: 210px; background: #556b16; color: #fff; border: 0; border-radius: 30px; padding: 11px 0; font-weight: 700; box-shadow: 0 3px 6px rgba(0,0,0,.2); cursor: pointer; transition: transform .15s ease; }
-        .btn-pill-green:hover { background: #465910; transform: translateY(-1px); }
+        /* ===== Tata letak: HP 1 kolom, laptop 2 kolom (daftar | ringkasan) ===== */
+        .order-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (min-width: 992px) {
+            .order-layout {
+                grid-template-columns: minmax(0, 1fr) 400px;
+                gap: 32px;
+            }
+
+            .order-aside {
+                position: sticky;
+                top: 24px;
+            }
+        }
+
+        .order-resto {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #4f6a12;
+            font-weight: 800;
+            font-size: 20px;
+            margin-bottom: 16px;
+        }
+
+        .order-resto-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #556b16;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* ===== Kartu makanan ===== */
+        .order-card {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: #eef2e2;
+            border: 1px solid #dfe5c8;
+            border-radius: 24px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .08);
+        }
+
+        .order-img {
+            width: 92px;
+            height: 92px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #6b8a1f;
+            border: 3px solid #fff;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, .15);
+        }
+
+        .order-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .order-name {
+            font-size: 19px;
+            font-weight: 800;
+            color: #4f6a12;
+            margin: 0 0 4px;
+        }
+
+        .order-price {
+            font-size: 14px;
+            color: #6b7a3a;
+        }
+
+        .order-stock {
+            display: inline-block;
+            font-size: 12px;
+            font-weight: 700;
+            color: #556b16;
+            background: #dfe8bf;
+            border-radius: 20px;
+            padding: 2px 10px;
+            margin-top: 6px;
+        }
+
+        .order-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .order-subtotal {
+            font-size: 17px;
+            font-weight: 800;
+            color: #4f6a12;
+            white-space: nowrap;
+        }
+
+        /* Tombol + / − (36px agar mudah ditekan di HP) */
+        .qty {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff;
+            border: 1.5px solid #c9d49a;
+            border-radius: 30px;
+            padding: 3px;
+        }
+
+        .qty form {
+            margin: 0;
+        }
+
+        .qty-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 0;
+            background: #8a9f2e;
+            color: #fff;
+            font-size: 20px;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .15s ease, transform .15s ease;
+        }
+
+        .qty-btn:hover:not(:disabled) {
+            background: #556b16;
+            transform: scale(1.06);
+        }
+
+        .qty-btn:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+
+        .qty-num {
+            min-width: 28px;
+            text-align: center;
+            font-size: 16px;
+            font-weight: 800;
+            color: #4f6a12;
+        }
+
+        /* ===== Ringkasan (kolom kanan) ===== */
+        .panel {
+            background: #fff;
+            border: 1px solid #dfe5c8;
+            border-radius: 24px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        }
+
+        .panel-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #556b16;
+            margin-bottom: 12px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 14px;
+            color: #556b16;
+            margin-bottom: 8px;
+        }
+
+        .summary-row span:first-child {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .summary-row.total {
+            font-size: 18px;
+            font-weight: 800;
+            color: #4f6a12;
+            margin: 12px 0 0;
+            padding-top: 12px;
+            border-top: 1.5px dashed #c9d49a;
+        }
+
+        .summary-note {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            font-size: 12px;
+            color: #556b16;
+            background: #f4f7e8;
+            border-radius: 12px;
+            padding: 8px 10px;
+            margin-top: 12px;
+        }
+
+        /* Alamat */
+        .address-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .address-icon {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #556b16;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .address-value {
+            flex: 1;
+            min-width: 0;
+            font-size: 14px;
+            font-weight: 700;
+            color: #4f6a12;
+            line-height: 1.4;
+            word-break: break-word;
+            padding-top: 8px;
+        }
+
+        .address-empty {
+            color: #b0892b;
+        }
+
+        .btn-edit-addr {
+            background: #fff;
+            border: 1.5px solid #8a9f2e;
+            color: #556b16;
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        .btn-edit-addr:hover {
+            background: #8a9f2e;
+            color: #fff;
+        }
+
+                /* Tombol & kolom form alamat: mengikuti warna tema LUWEH */
+        .addr-input:focus {
+            border-color: #8a9f2e;
+            box-shadow: 0 0 0 3px rgba(138, 159, 46, .25);
+        }
+
+        .btn-addr-save {
+            background: #556b16;
+            color: #fff;
+            border: 0;
+            border-radius: 20px;
+            padding: 6px 18px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+
+        .btn-addr-save:hover {
+            background: #465910;
+        }
+
+        .btn-addr-cancel {
+            background: #fff;
+            color: #556b16;
+            border: 1.5px solid #c9d49a;
+            border-radius: 20px;
+            padding: 6px 18px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-addr-cancel:hover {
+            border-color: #8a9f2e;
+            background: #f4f7e8;
+        }
+
+        /* Pilihan metode pengiriman */
+        .method-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .method-grid form {
+            margin: 0;
+        }
+
+        .method-btn {
+            width: 100%;
+            height: 100%;
+            background: #556b16;
+            color: #fff;
+            border: 0;
+            border-radius: 20px;
+            padding: 16px 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, .18);
+            transition: transform .15s ease, background .15s ease;
+        }
+
+        .method-btn:hover {
+            background: #465910;
+            transform: translateY(-2px);
+        }
+
+        .method-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #ffd62e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2px;
+        }
+
+        .method-name {
+            font-weight: 800;
+            font-size: 15px;
+        }
+
+        .method-desc {
+            font-size: 11px;
+            opacity: .85;
+            line-height: 1.3;
+        }
+
+        /* Keranjang kosong */
+        .empty-title {
+            color: #556b16;
+            font-weight: 800;
+            font-size: 20px;
+            margin-bottom: 6px;
+        }
+
+        .empty-desc {
+            color: #8a9f2e;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .btn-luweh {
+            display: inline-block;
+            background: #ffd62e;
+            color: #4f6a12;
+            border: 0;
+            border-radius: 30px;
+            padding: 12px 32px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            text-decoration: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
+            transition: transform .15s ease;
+        }
+
+        .btn-luweh:hover {
+            transform: translateY(-2px);
+            color: #4f6a12;
+        }
+
+        /* HP: kartu makanan dirapatkan */
+        @media (max-width: 575px) {
+            .order-card {
+                padding: 12px 14px;
+                gap: 12px;
+            }
+
+            .order-img {
+                width: 64px;
+                height: 64px;
+            }
+
+            .order-name {
+                font-size: 16px;
+            }
+
+            .order-subtotal {
+                font-size: 15px;
+            }
+        }
     </style>
 @endpush
 
 @section('content')
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show custom-alert" role="alert">
-            <span>{{ session('success') }}</span>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if ($grup->isNotEmpty())
-        @foreach ($grup as $g)
-            <div class="order-resto">{{ $g['nama'] }}</div>
-
-            @foreach ($g['items'] as $item)
-                <div class="order-card">
-                    <div class="order-info">
-                        <div>
-                            <h4 class="order-name">{{ $item->daftarMakanan->nama_makanan }}</h4>
-                            <div class="order-stock">Stock: {{ $item->daftarMakanan->stok }}</div>
-                        </div>
-                        <div class="order-amount">Amount</div>
-                    </div>
-
-                    <div class="order-side">
-                        <img src="{{ asset($item->daftarMakanan->image ?: 'assets/images/food-placeholder.svg') }}"
-                             alt="{{ $item->daftarMakanan->nama_makanan }}" class="order-img" width="72" height="72"
-                             onerror="this.onerror=null;this.src='{{ asset('assets/images/food-placeholder.svg') }}';">
-
-                        <div class="qty">
-                            <form action="/order-now/item/{{ $item->id }}/kurang" method="POST">
-                                @csrf
-                                <button type="submit" class="qty-btn" aria-label="Kurangi">&minus;</button>
-                            </form>
-
-                            <span class="qty-num">{{ $item->kuantitas }}</span>
-
-                            <form action="/order-now/item/{{ $item->id }}/tambah" method="POST">
-                                @csrf
-                                <button type="submit" class="qty-btn" aria-label="Tambah">+</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        @endforeach
-
-        {{-- Rincian Total --}}
-        <div class="order-summary-card">
-            @foreach ($grup as $g)
-                @foreach ($g['items'] as $item)
-                    <div class="summary-row">
-                        <span>{{ $item->daftarMakanan->nama_makanan }} &times; {{ $item->kuantitas }}</span>
-                        <span>Rp {{ number_format($item->daftarMakanan->harga * $item->kuantitas, 0, ',', '.') }}</span>
-                    </div>
-                @endforeach
-            @endforeach
-            <div class="summary-row total">
-                <span>Total</span>
-                <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+    <div class="order-page">
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show custom-alert" role="alert">
+                <span>{{ session('success') }}</span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
             </div>
-        </div>
+        @endif
 
-        {{-- Alamat Customer + Edit ke tabel users --}}
-        <div class="order-summary-card">
-            <div class="d-flex justify-content-between align-items-start gap-2">
+        @if ($grup->isNotEmpty())
+            <div class="order-layout">
+                {{-- ===== Kolom kiri: daftar makanan per restoran ===== --}}
                 <div>
-                    <div class="address-label">Customer Address</div>
-                    <div class="address-value" id="currentAddressText">
-                        {{ $customer->alamat ?? 'Belum ada alamat' }}
+                    @foreach ($grup as $g)
+                        <div class="order-resto">
+                            <span class="order-resto-icon">
+                                {{-- Ikon toko (solid) --}}
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffd62e" aria-hidden="true">
+                                    <path
+                                        d="M3 3h18l1.6 5.4A3.2 3.2 0 0 1 17.4 11 3.2 3.2 0 0 1 12 11a3.2 3.2 0 0 1-5.4 0 3.2 3.2 0 0 1-5.2-2.6L3 3z" />
+                                    <path
+                                        d="M4 13.2V21h6v-5h4v5h6v-7.8a5 5 0 0 1-2.6-.6A5.2 5.2 0 0 1 12 13.4a5.2 5.2 0 0 1-5.4-.8 5 5 0 0 1-2.6.6z" />
+                                </svg>
+                            </span>
+                            {{ $g['nama'] }}
+                        </div>
+
+                        <div class="order-items">
+                            @foreach ($g['items'] as $item)
+                                @php
+                                    $makanan = $item->daftarMakanan;
+                                    $diBatasStok = $item->kuantitas >= (int) $makanan->stok;
+                                @endphp
+                                <div class="order-card">
+                                    <img src="{{ asset($makanan->image ?: 'assets/images/food-placeholder.svg') }}"
+                                        alt="{{ $makanan->nama_makanan }}" class="order-img"
+                                        onerror="this.onerror=null;this.src='{{ asset('assets/images/food-placeholder.svg') }}';">
+
+                                    <div class="order-info">
+                                        <h4 class="order-name">{{ $makanan->nama_makanan }}</h4>
+                                        <div class="order-price">Rp {{ number_format($makanan->harga, 0, ',', '.') }} /
+                                            porsi</div>
+                                        <span class="order-stock">Stok tersisa {{ $makanan->stok }}</span>
+                                    </div>
+
+                                    <div class="order-right">
+                                        <div class="order-subtotal">Rp
+                                            {{ number_format($makanan->harga * $item->kuantitas, 0, ',', '.') }}</div>
+
+                                        <div class="qty">
+                                            <form action="/order-now/item/{{ $item->id }}/kurang" method="POST">
+                                                @csrf
+                                                <button type="submit" class="qty-btn"
+                                                    aria-label="Kurangi {{ $makanan->nama_makanan }}">&minus;</button>
+                                            </form>
+
+                                            <span class="qty-num" aria-live="polite">{{ $item->kuantitas }}</span>
+
+                                            <form action="/order-now/item/{{ $item->id }}/tambah" method="POST">
+                                                @csrf
+                                                <button type="submit" class="qty-btn"
+                                                    aria-label="Tambah {{ $makanan->nama_makanan }}"
+                                                    @disabled($diBatasStok)
+                                                    title="{{ $diBatasStok ? 'Sudah mencapai stok' : 'Tambah' }}">+</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+
+                {{-- ===== Kolom kanan: ringkasan, alamat, metode ===== --}}
+                <aside class="order-aside">
+                    {{-- Ringkasan harga --}}
+                    <div class="panel">
+                        <div class="panel-title">Ringkasan Pesanan</div>
+                        @foreach ($grup as $g)
+                            @foreach ($g['items'] as $item)
+                                <div class="summary-row">
+                                    <span>{{ $item->daftarMakanan->nama_makanan }} &times; {{ $item->kuantitas }}</span>
+                                    <span>Rp
+                                        {{ number_format($item->daftarMakanan->harga * $item->kuantitas, 0, ',', '.') }}</span>
+                                </div>
+                            @endforeach
+                        @endforeach
+                        <div class="summary-row total">
+                            <span>Total</span>
+                            <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                        </div>
+                        <div class="summary-note">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="#8a9f2e" aria-hidden="true"
+                                style="flex-shrink:0;margin-top:1px;">
+                                <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" />
+                            </svg>
+                            <span>Tanpa ongkos kirim. Kurir LUWEH adalah Food Hero yang dihargai dengan poin.</span>
+                        </div>
                     </div>
-                </div>
-                <button type="button" class="btn-edit-addr" id="btnToggleEditAddress">
-                    Edit
-                </button>
+
+                    {{-- Alamat pelanggan + edit (disimpan ke tabel users) --}}
+                    <div class="panel">
+                        <div class="panel-title">Alamat Pengiriman</div>
+                        <div class="address-row">
+                            <div class="address-icon">
+                                {{-- Ikon lokasi (solid) --}}
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="#ffd62e" aria-hidden="true">
+                                    <path
+                                        d="M12 2a8 8 0 0 0-8 8c0 6 8 12 8 12s8-6 8-12a8 8 0 0 0-8-8zm0 11a3 3 0 1 1 0-6 3 3 0 0 1 0 6z" />
+                                </svg>
+                            </div>
+                            <div class="address-value {{ empty($customer->alamat) ? 'address-empty' : '' }}"
+                                id="currentAddressText">
+                                {{ $customer->alamat ?: 'Belum ada alamat, isi dulu untuk Delivery' }}
+                            </div>
+                            <button type="button" class="btn-edit-addr" id="btnToggleEditAddress">Edit</button>
+                        </div>
+
+                        <form action="{{ route('order.update-address') }}" method="POST" id="editAddressForm"
+                            class="mt-3 d-none">
+                            @csrf
+                            <div class="mb-2">
+                                <input type="text" name="alamat" class="form-control rounded-3 addr-input"
+                                    value="{{ old('alamat', $customer->alamat ?? '') }}"
+                                    placeholder="Masukkan alamat lengkap" maxlength="100" required>
+                            </div>
+                            <div class="d-flex gap-2 justify-content-end">
+                                <button type="button" class="btn-addr-cancel"
+                                    id="btnCancelEditAddress">Batal</button>
+                                <button type="submit" class="btn-addr-save">
+                                    Simpan Alamat
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    {{-- Pilih metode: Pick-Up / Delivery -> halaman Your Order (Confirm Order) --}}
+                    <div class="panel">
+                        <div class="panel-title">Pilih Metode</div>
+                        <div class="method-grid">
+                            <form action="{{ route('order.your-order') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="metode_pengiriman" value="Pick Up">
+                                <button type="submit" class="method-btn">
+                                    <span class="method-icon">
+                                        {{-- Ikon toko (solid): ambil sendiri di restoran --}}
+                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#556b16"
+                                            aria-hidden="true">
+                                            <path
+                                                d="M3 3h18l1.6 5.4A3.2 3.2 0 0 1 17.4 11 3.2 3.2 0 0 1 12 11a3.2 3.2 0 0 1-5.4 0 3.2 3.2 0 0 1-5.2-2.6L3 3z" />
+                                            <path
+                                                d="M4 13.2V21h6v-5h4v5h6v-7.8a5 5 0 0 1-2.6-.6A5.2 5.2 0 0 1 12 13.4a5.2 5.2 0 0 1-5.4-.8 5 5 0 0 1-2.6.6z" />
+                                        </svg>
+                                    </span>
+                                    <span class="method-name">Pick-Up</span>
+                                    <span class="method-desc">Ambil sendiri di restoran</span>
+                                </button>
+                            </form>
+
+                            <form action="{{ route('order.your-order') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="metode_pengiriman" value="Delivery">
+                                <button type="submit" class="method-btn">
+                                    <span class="method-icon">
+                                        {{-- Ikon mobil boks (solid): diantar kurir --}}
+                                        <svg width="26" height="26" viewBox="0 0 24 24" fill="#556b16"
+                                            aria-hidden="true">
+                                            <path
+                                                d="M1 5.5A1.5 1.5 0 0 1 2.5 4h10A1.5 1.5 0 0 1 14 5.5V7h3.3a1.5 1.5 0 0 1 1.2.6l3.2 4.3a1.5 1.5 0 0 1 .3.9V16a1 1 0 0 1-1 1h-1.1a3 3 0 0 0-5.8 0H9.9a3 3 0 0 0-5.8 0H2a1 1 0 0 1-1-1V5.5zM14 9v3h5.2l-2.2-3H14z" />
+                                            <circle cx="7" cy="17.5" r="2.2" />
+                                            <circle cx="17" cy="17.5" r="2.2" />
+                                        </svg>
+                                    </span>
+                                    <span class="method-name">Delivery</span>
+                                    <span class="method-desc">Diantar ke alamatmu</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </aside>
             </div>
-
-            <form action="{{ route('order.update-address') }}" method="POST" id="editAddressForm" class="mt-3 d-none">
-                @csrf
-                <div class="mb-2">
-                    <input type="text"
-                           name="alamat"
-                           class="form-control rounded-3"
-                           value="{{ old('alamat', $customer->alamat ?? '') }}"
-                           placeholder="Masukkan alamat lengkap"
-                           maxlength="100"
-                           required>
-                </div>
-                <div class="d-flex gap-2 justify-content-end">
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnCancelEditAddress">Batal</button>
-                    <button type="submit" class="btn btn-sm btn-success rounded-pill px-3">Simpan Alamat</button>
-                </div>
-            </form>
-        </div>
-
-        {{-- Pilih Metode: Pick-Up / Delivery -> ke Halaman Pembayaran (Your Order) --}}
-        <div class="order-actions">
-            <form action="{{ route('order.your-order') }}" method="POST" class="m-0">
-                @csrf
-                <input type="hidden" name="metode_pengiriman" value="Pick Up">
-                <button type="submit" class="btn-pill-green">Pick-Up</button>
-            </form>
-
-            <form action="{{ route('order.your-order') }}" method="POST" class="m-0">
-                @csrf
-                <input type="hidden" name="metode_pengiriman" value="Delivery">
-                <button type="submit" class="btn-pill-green">Delivery</button>
-            </form>
-        </div>
-    @else
-        <div class="text-center py-5">
-            <h5 class="fw-semibold text-secondary">Keranjang masih kosong</h5>
-            <a href="/customer-home" class="btn btn-warning rounded-pill px-4 mt-3">Kembali ke Customer Home</a>
-        </div>
-    @endif
+        @else
+            <div class="text-center py-5">
+                <h5 class="empty-title">Keranjang masih kosong</h5>
+                <p class="empty-desc">Pilih makanan dari restoran dulu, lalu tekan Beli.</p>
+                <a href="/customer-home" class="btn-luweh">Kembali ke Customer Home</a>
+            </div>
+        @endif
+    </div>
 @endsection
 
 @push('scripts')
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
+        document.addEventListener('DOMContentLoaded', function() {
             const btnToggle = document.getElementById('btnToggleEditAddress');
             const btnCancel = document.getElementById('btnCancelEditAddress');
             const form = document.getElementById('editAddressForm');
 
             if (btnToggle && form) {
-                btnToggle.addEventListener('click', () => form.classList.toggle('d-none'));
+                btnToggle.addEventListener('click', function() {
+                    form.classList.toggle('d-none');
+                    // Langsung fokus ke kolom alamat saat form dibuka
+                    if (!form.classList.contains('d-none')) {
+                        form.querySelector('input[name="alamat"]').focus();
+                    }
+                });
             }
             if (btnCancel && form) {
                 btnCancel.addEventListener('click', () => form.classList.add('d-none'));
