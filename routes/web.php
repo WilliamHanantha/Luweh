@@ -47,6 +47,8 @@ Route::prefix('signup')->group(function () {
 Route::middleware(['auth', 'role:customer'])->group(function () {
     // UC 01
     Route::get('/customer-home', [RestoranController::class, 'index']);
+    Route::get('/restaurant-list', [RestoranController::class, 'restaurantList'])->name('restaurant.list');
+    Route::get('/search-food', [RestoranController::class, 'searchFood'])->name('food.search');
 
     // UC 07 - Milestone / Sertifikat Kontribusi
     Route::get('/milestone', [MilestoneController::class, 'index'])->name('milestone');
