@@ -11,6 +11,18 @@ use Illuminate\Support\Facades\DB;
 
 class OrderNowController extends Controller
 {
+    // Delivery hanya untuk restoran yang jaraknya paling jauh 5 km (kasihan kurir)
+    private const BATAS_DELIVERY_KM = 5;
+
+    // Waktu restoran mengemas makanan surplus yang sudah jadi (menit)
+    private const MENIT_PERSIAPAN = 10;
+
+    // Waktu tempuh kurir per km (menit): ±10 km/jam rata-rata di jalan kota, termasuk lampu merah dan macet
+    private const MENIT_PER_KM = 6;
+
+    // Estimasi Delivery paling cepat (menit), agar jarak sangat dekat tetap realistis
+    private const MENIT_DELIVERY_MINIMAL = 15;
+
     public function index()
     {
         $cart = session('order_cart', []);
@@ -49,11 +61,15 @@ class OrderNowController extends Controller
             }
         }
 
+        $fnbOwner = $fnbUserId ? User::find($fnbUserId) : null;
+
         return view('customer.order-now', [
-            'grup'       => $grup,
-            'subtotal'   => $subtotal,
-            'customer'   => auth()->user(),
-            'kembaliUrl' => $kembaliUrl,
+            'grup'             => $grup,
+            'subtotal'         => $subtotal,
+            'customer'         => auth()->user(),
+            'kembaliUrl'       => $kembaliUrl,
+            'deliveryTersedia' => $this->bolehDelivery($fnbOwner),
+            'batasDelivery'    => self::BATAS_DELIVERY_KM,
         ]);
     }
 
@@ -100,6 +116,7 @@ class OrderNowController extends Controller
         return redirect('/order-now');
     }
 
+    // UC03: pelanggan memperbarui alamat (dari Order Now maupun Your Order)
     public function updateAddress(Request $request)
     {
         $request->validate([
@@ -110,9 +127,11 @@ class OrderNowController extends Controller
             'alamat' => $request->alamat,
         ]);
 
-        return redirect('/order-now')->with('success', 'Alamat berhasil diperbarui!');
+        // Kembali ke halaman asal (Order Now atau Your Order)
+        return back()->with('success', 'Alamat berhasil diperbarui!');
     }
 
+    // UC03: halaman Confirm Order (Your Order) setelah memilih Pick-Up / Delivery
     public function yourOrder(Request $request)
     {
         if ($request->isMethod('post')) {
@@ -129,30 +148,29 @@ class OrderNowController extends Controller
         }
 
         $method = session('order_method', 'Delivery');
-        $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))->get()->keyBy('id');
         $fnbOwner = User::find($fnbUserId);
-        $customer = auth()->user();
 
-        $price = 0;
-        foreach ($cartItems as $makananId => $qty) {
-            $makanan = $makanans->get($makananId);
-            if ($makanan && $qty > 0) {
-                $price += $makanan->harga * $qty;
-            }
+        // Restoran lebih dari 5 km: Delivery ditolak, kembali ke Order Now
+        if ($method === 'Delivery' && !$this->bolehDelivery($fnbOwner)) {
+            session()->forget('order_method');
+            return redirect('/order-now')->with('pesan', $this->pesanTerlaluJauh());
         }
 
-        // LUWEH tanpa ongkir: kurir (Food Hero) mendapat poin, bukan ongkos kirim
-        $totalPrice = $price;
+        [$items, $price] = $this->rincianKeranjang($cartItems);
 
         return view('customer.your-order', [
-            'method'     => $method,
-            'fnbOwner'   => $fnbOwner,
-            'customer'   => $customer,
-            'price'      => $price,
-            'totalPrice' => $totalPrice,
+            'method'        => $method,
+            'fnbOwner'      => $fnbOwner,
+            'customer'      => auth()->user(),
+            'items'         => $items,
+            'price'         => $price,
+            // LUWEH tanpa ongkir: kurir (Food Hero) mendapat poin, bukan ongkos kirim
+            'totalPrice'    => $price,
+            'estimasiMenit' => $this->estimasiMenit($method, $fnbOwner),
         ]);
     }
 
+    // UC03: tombol Confirm Order -> simpan pesanan ke database
     public function confirmOrder(Request $request)
     {
         $cart = session('order_cart', []);
@@ -164,20 +182,23 @@ class OrderNowController extends Controller
         }
 
         $method = session('order_method', 'Delivery');
-        $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))->get()->keyBy('id');
         $fnbOwner = User::find($fnbUserId);
         $customer = auth()->user();
 
-        $price = 0;
-        foreach ($cartItems as $makananId => $qty) {
-            $makanan = $makanans->get($makananId);
-            if ($makanan && $qty > 0) {
-                $price += $makanan->harga * $qty;
-            }
+        // Dicek lagi di server agar aturan 5 km tidak bisa diakali
+        if ($method === 'Delivery' && !$this->bolehDelivery($fnbOwner)) {
+            session()->forget('order_method');
+            return redirect('/order-now')->with('pesan', $this->pesanTerlaluJauh());
+        }
+
+        // UC03 alur b: Delivery tanpa alamat -> pesanan tidak dibuat, tampilkan pop up
+        if ($method === 'Delivery' && blank($customer->alamat)) {
+            return redirect()->route('order.your-order')
+                ->with('pesan', 'Isi alamat pengiriman terlebih dahulu.');
         }
 
         $alamatPengiriman = $method === 'Delivery'
-            ? ($customer->alamat ?? '-')
+            ? $customer->alamat
             : ($fnbOwner->alamat_resto ?? '-');
 
         DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman) {
@@ -232,5 +253,68 @@ class OrderNowController extends Controller
         session()->forget(['order_cart', 'order_method']);
 
         return redirect('/customer-home')->with('success', 'Pesanan berhasil dibuat!');
+    }
+
+    // Delivery boleh jika jarak restoran <= 5 km. Jarak kosong = belum diketahui, tetap diizinkan.
+    private function bolehDelivery(?User $fnbOwner): bool
+    {
+        if ($fnbOwner === null || $fnbOwner->jarak === null) {
+            return true;
+        }
+
+        return (float) $fnbOwner->jarak <= self::BATAS_DELIVERY_KM;
+    }
+
+    private function pesanTerlaluJauh(): string
+    {
+        return 'Restoran berjarak lebih dari ' . self::BATAS_DELIVERY_KM . ' km, pesanan hanya bisa Pick-Up.';
+    }
+
+    // Estimasi waktu (menit):
+    // Pick-Up  = waktu persiapan
+    // Delivery = persiapan + jarak x menit per km, dibulatkan ke kelipatan 5 terdekat, minimal 15 menit
+    private function estimasiMenit(string $method, ?User $fnbOwner): int
+    {
+        if ($method !== 'Delivery') {
+            return self::MENIT_PERSIAPAN;
+        }
+
+        if ($fnbOwner === null || $fnbOwner->jarak === null) {
+            return 30; // jarak belum diketahui: pakai perkiraan umum
+        }
+
+        $menit = self::MENIT_PERSIAPAN + (float) $fnbOwner->jarak * self::MENIT_PER_KM;
+
+        // Bulatkan ke kelipatan 5 terdekat (misalnya 19 -> 20, 17 -> 15)
+        $menit = (int) (round($menit / 5) * 5);
+
+        return max(self::MENIT_DELIVERY_MINIMAL, $menit);
+    }
+
+    // Daftar makanan di keranjang beserta subtotal, dan total harga
+    private function rincianKeranjang(array $cartItems): array
+    {
+        $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))->get()->keyBy('id');
+
+        $items = collect();
+        $price = 0;
+
+        foreach ($cartItems as $makananId => $qty) {
+            $makanan = $makanans->get($makananId);
+            if (!$makanan || $qty <= 0) {
+                continue;
+            }
+
+            $subtotal = $makanan->harga * $qty;
+            $price += $subtotal;
+
+            $items->push((object) [
+                'makanan'   => $makanan,
+                'kuantitas' => (int) $qty,
+                'subtotal'  => $subtotal,
+            ]);
+        }
+
+        return [$items, $price];
     }
 }

@@ -290,7 +290,7 @@
             color: #fff;
         }
 
-                /* Tombol & kolom form alamat: mengikuti warna tema LUWEH */
+        /* Tombol & kolom form alamat: mengikuti warna tema LUWEH */
         .addr-input:focus {
             border-color: #8a9f2e;
             box-shadow: 0 0 0 3px rgba(138, 159, 46, .25);
@@ -355,10 +355,76 @@
             box-shadow: 0 3px 8px rgba(0, 0, 0, .18);
             transition: transform .15s ease, background .15s ease;
         }
+        /* Tombol metode kuning, sama seperti tombol Beli di Food List */
+        .method-btn {
+            background: #ffd62e;
+            color: #4f6a12;
+            border: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
+        }
 
         .method-btn:hover {
-            background: #465910;
+            background: #ffd62e;
             transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .25);
+        }
+
+        /* Ikon: lingkaran hijau tua dengan gambar kuning */
+        .method-btn .method-icon {
+            background: #556b16;
+        }
+
+        .method-btn .method-icon svg {
+            fill: #ffd62e;
+        }
+
+        .method-btn .method-desc {
+            color: #556b16;
+            opacity: 1;
+        }
+
+        /* Tombol Delivery mati (restoran lebih dari batas jarak) */
+        .method-btn:disabled,
+        .method-btn:disabled:hover {
+            background: #ecebe2;
+            color: #9a9f8a;
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .method-btn:disabled .method-icon {
+            background: #d9dccd;
+        }
+
+        .method-btn:disabled .method-icon svg {
+            fill: #9a9f8a;
+        }
+
+        .method-btn:disabled .method-desc {
+            color: #9a9f8a;
+        }
+
+                /* Teks tombol metode lebih tegas agar mudah dibaca */
+        .method-btn .method-name {
+            font-size: 16px;
+            color: #3f5410;
+        }
+
+        .method-btn .method-desc {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #3f5410;
+            line-height: 1.35;
+        }
+
+        /* Tombol mati: tetap pudar, tapi teks alasan tetap terbaca */
+        .method-btn:disabled .method-name {
+            color: #6b705e;
+        }
+
+        .method-btn:disabled .method-desc {
+            color: #6b705e;
         }
 
         .method-icon {
@@ -566,8 +632,7 @@
                                     placeholder="Masukkan alamat lengkap" maxlength="100" required>
                             </div>
                             <div class="d-flex gap-2 justify-content-end">
-                                <button type="button" class="btn-addr-cancel"
-                                    id="btnCancelEditAddress">Batal</button>
+                                <button type="button" class="btn-addr-cancel" id="btnCancelEditAddress">Batal</button>
                                 <button type="submit" class="btn-addr-save">
                                     Simpan Alamat
                                 </button>
@@ -601,7 +666,8 @@
                             <form action="{{ route('order.your-order') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="metode_pengiriman" value="Delivery">
-                                <button type="submit" class="method-btn">
+                                <button type="submit" class="method-btn" @disabled(!$deliveryTersedia)
+                                    title="{{ $deliveryTersedia ? 'Diantar kurir Food Hero' : 'Jarak restoran lebih dari ' . $batasDelivery . ' km' }}">
                                     <span class="method-icon">
                                         {{-- Ikon mobil boks (solid): diantar kurir --}}
                                         <svg width="26" height="26" viewBox="0 0 24 24" fill="#556b16"
@@ -613,7 +679,9 @@
                                         </svg>
                                     </span>
                                     <span class="method-name">Delivery</span>
-                                    <span class="method-desc">Diantar ke alamatmu</span>
+                                    <span class="method-desc">
+                                        {{ $deliveryTersedia ? 'Diantar ke alamatmu' : 'Lebih dari ' . $batasDelivery . ' km, hanya Pick-Up' }}
+                                    </span>
                                 </button>
                             </form>
                         </div>
@@ -628,6 +696,8 @@
             </div>
         @endif
     </div>
+    {{-- Pop up bertema LUWEH: menampilkan pesan dari controller, misalnya "lebih dari 5 km" --}}
+    <x-luweh-popup />
 @endsection
 
 @push('scripts')
