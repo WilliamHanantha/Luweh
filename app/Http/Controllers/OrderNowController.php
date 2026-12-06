@@ -141,15 +141,14 @@ class OrderNowController extends Controller
             }
         }
 
-        $shipping = $method === 'Delivery' ? 4000 : 0;
-        $totalPrice = $price + $shipping;
+        // LUWEH tanpa ongkir: kurir (Food Hero) mendapat poin, bukan ongkos kirim
+        $totalPrice = $price;
 
         return view('customer.your-order', [
             'method'     => $method,
             'fnbOwner'   => $fnbOwner,
             'customer'   => $customer,
             'price'      => $price,
-            'shipping'   => $shipping,
             'totalPrice' => $totalPrice,
         ]);
     }
@@ -177,12 +176,11 @@ class OrderNowController extends Controller
             }
         }
 
-        $shipping = $method === 'Delivery' ? 4000 : 0;
         $alamatPengiriman = $method === 'Delivery'
             ? ($customer->alamat ?? '-')
             : ($fnbOwner->alamat_resto ?? '-');
 
-        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman, $shipping) {
+        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman) {
             $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))
                 ->lockForUpdate()
                 ->get()
@@ -196,7 +194,6 @@ class OrderNowController extends Controller
                 'metode_pengiriman' => $method,
                 'alamat_pengiriman' => $alamatPengiriman,
                 'nama_penerima'     => $customer->username ?? $customer->name ?? 'Customer',
-                'ongkir'            => $shipping,
                 'total_harga'       => 0,
             ]);
 
@@ -227,7 +224,7 @@ class OrderNowController extends Controller
             }
 
             $pesanan->update([
-                'total_harga' => $price + $shipping,
+                'total_harga' => $price,
             ]);
         });
 
