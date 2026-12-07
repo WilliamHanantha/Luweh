@@ -19,6 +19,7 @@ class DaftarMakanan extends Model
         'stok',
         'status',
         'gambar',
+        'berat_gram',
     ];
 
     public function penjual()
