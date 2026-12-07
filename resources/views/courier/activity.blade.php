@@ -54,14 +54,26 @@
                 </div>
             </div>
 
-            {{-- Action Button: Delivered --}}
-            <button
-                type="button"
-                class="foodhero-pick-btn"
-                onclick="handleDeliverOrder(event, {{ $pesanan->id }})"
-            >
-                Delivered
-            </button>
+            {{-- Action Button: Delivered (aktif hanya setelah restoran menekan Picked Up) --}}
+            @if ($pesanan->status === 'picked up')
+                <button
+                    type="button"
+                    class="foodhero-pick-btn"
+                    onclick="handleDeliverOrder(event, {{ $pesanan->id }})"
+                >
+                    Delivered
+                </button>
+            @else
+                <button
+                    type="button"
+                    class="foodhero-pick-btn"
+                    disabled
+                    style="opacity: .55; cursor: not-allowed;"
+                    title="Tunggu restoran menekan Picked Up"
+                >
+                    Menunggu restoran
+                </button>
+            @endif
         </div>
     @empty
         <div class="foodhero-empty-state" id="activity-empty-state">

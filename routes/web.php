@@ -44,15 +44,12 @@ Route::prefix('signup')->group(function () {
 | Customer Routes (Role: customer)
 |--------------------------------------------------------------------------
 */
+
 Route::middleware(['auth', 'role:customer'])->group(function () {
     // UC 01
     Route::get('/customer-home', [RestoranController::class, 'index']);
     Route::get('/restaurant-list', [RestoranController::class, 'restaurantList'])->name('restaurant.list');
     Route::get('/search-food', [RestoranController::class, 'searchFood'])->name('food.search');
-
-    // UC 07 - Milestone / Sertifikat Kontribusi
-    Route::get('/milestone', [MilestoneController::class, 'index'])->name('milestone');
-    Route::post('/milestone/download', [MilestoneController::class, 'downloadCertificate'])->name('milestone.download');
 
     // UC 02
     Route::get('/order-now', [OrderNowController::class, 'index']);
@@ -67,6 +64,19 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::post('/food-list/{restoran}/makanan/{makanan}/tambah', [FoodListController::class, 'tambah']);
     Route::post('/food-list/{restoran}/makanan/{makanan}/hapus', [FoodListController::class, 'hapus']);
     Route::match(['get', 'post'], '/beli', [FoodListController::class, 'beli']);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Milestone Routes (Role: customer & courier)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:customer,courrier,courier'])->group(function () {
+    // UC 06 - Statistik kontribusi (halaman Milestone)
+    Route::get('/milestone', [MilestoneController::class, 'index'])->name('milestone');
+
+    // UC 07 - Unduh sertifikat kontribusi
+    Route::post('/milestone/download', [MilestoneController::class, 'downloadCertificate'])->name('milestone.download');
 });
 
 /*

@@ -8,16 +8,18 @@
 
     <div class="offcanvas-body">
         @php
-            $isCourier = request()->is('courier*') || (View::hasSection('role') && trim(View::yieldContent('role')) === 'courier');
-            $isCustomer = auth()->check() && auth()->user()->role === 'customer' && !request()->is('fnb-owner*') && !request()->is('courier*');
+            $role = auth()->user()->role ?? null;
+
+            // Kurir dikenali dari peran akun, agar menu kurir tetap muncul di halaman bersama seperti /milestone
+            $isCourier = in_array($role, ['courrier', 'courier'], true)
+                || request()->is('courier*')
+                || (View::hasSection('role') && trim(View::yieldContent('role')) === 'courier');
+
+            $isCustomer = $role === 'customer' && !request()->is('fnb-owner*') && !request()->is('courier*');
         @endphp
 
         <nav class="luweh-sidebar-nav">
             @if ($isCourier)
-                <a href="{{ route('courier.home') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.home', 'courier.home.alt') ? 'active' : '' }}">
-                    Home
-                </a>
-
                 <a href="{{ route('courier.foodhero') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.foodhero') ? 'active' : '' }}">
                     Food Hero
                 </a>
@@ -26,14 +28,17 @@
                     Activity
                 </a>
 
-                <a href="{{ route('courier.redeem') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.redeem') ? 'active' : '' }}">
-                    Redeem Point
+
+                {{-- UC06: statistik kontribusi kurir --}}
+                <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                    Milestone
                 </a>
             @elseif ($isCustomer)
                 <a href="{{ url('/customer-home') }}" class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
                     Home
                 </a>
 
+                {{-- UC06: statistik kontribusi pelanggan --}}
                 <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
                     Milestone
                 </a>

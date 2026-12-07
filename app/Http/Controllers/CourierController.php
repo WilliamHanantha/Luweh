@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Kontribusi;
 use App\Models\Pesanan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class CourierController extends Controller
 {
+    // UC06: poin yang didapat kurir (Food Hero) setiap pesanan selesai diantar
+    private const POIN_PER_ANTARAN = 10;
     /**
      * Halaman Food Hero: menampilkan pesanan berstatus 'new' yang belum diambil courier manapun.
      */
@@ -69,13 +73,38 @@ class CourierController extends Controller
      */
     public function deliverOrder(Request $request, $id)
     {
+        // Hanya pesanan milik kurir yang sedang login yang bisa diselesaikan
         $pesanan = Pesanan::where('id', $id)
             ->where('courier_user_id', auth()->id())
             ->firstOrFail();
 
-        $pesanan->update([
-            'status' => 'completed',
-        ]);
+        // Kurir hanya bisa menyelesaikan pesanan yang sudah diserahkan restoran (status 'picked up')
+        if ($pesanan->status !== 'picked up') {
+            $pesan = 'Pesanan #' . $pesanan->id . ' belum diserahkan oleh restoran.';
+
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $pesan], 422);
+            }
+
+            return redirect()->route('courier.activity')->with('error', $pesan);
+        }
+
+        DB::transaction(function () use ($pesanan) {
+            // Poin hanya diberikan sekali: kalau pesanan sudah selesai sebelumnya, tidak ditambah lagi
+            $sudahSelesai = in_array($pesanan->status, ['completed', 'complete'], true);
+
+            $pesanan->update([
+                'status' => 'completed',
+            ]);
+
+            if (!$sudahSelesai) {
+                $kontribusi = Kontribusi::firstOrCreate(
+                    ['user_id' => $pesanan->courier_user_id],
+                    ['total_point' => 0]
+                );
+                $kontribusi->increment('total_point', self::POIN_PER_ANTARAN);
+            }
+        });
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
