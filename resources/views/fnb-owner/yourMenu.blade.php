@@ -104,10 +104,8 @@
                         </div>
                     @empty
                         <div class="empty-state text-center py-5">
-                            <img src="{{ asset('assets/images/food-placeholder.svg') }}" alt="Empty"
-                                style="width: 80px; opacity: 0.5; margin-bottom: 12px;">
-                            <h5 class="fw-semibold text-secondary">Belum ada menu nonaktif</h5>
-                            <p class="text-muted small">Tambahkan menu baru menggunakan tombol kuning (+) di bawah.</p>
+                            <h5 class="fw-semibold">Belum ada menu nonaktif</h5>
+                            <p class="small">Tambahkan menu baru menggunakan tombol kuning (+) di bawah.</p>
                         </div>
                     @endforelse
                 </div>
@@ -168,10 +166,8 @@
                         </div>
                     @empty
                         <div class="empty-state text-center py-5">
-                            <img src="{{ asset('assets/images/food-placeholder.svg') }}" alt="Empty"
-                                style="width: 80px; opacity: 0.5; margin-bottom: 12px;">
-                            <h5 class="fw-semibold text-secondary">Belum ada menu aktif</h5>
-                            <p class="text-muted small">Menu yang di-post dari tab Nonaktif akan muncul di sini.</p>
+                            <h5 class="fw-semibold">Belum ada menu aktif</h5>
+                            <p class="small">Menu yang di-post dari tab Nonaktif akan muncul di sini.</p>
                         </div>
                     @endforelse
                 </div>

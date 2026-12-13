@@ -13,8 +13,10 @@
 
     @forelse ($pesanans as $pesanan)
         @php
-            // Hard-code nama customer sampai sistem user dibuat
-            $customerName = 'Lafuan Igna';
+            $customerName = $pesanan->customer->username
+                ?? $pesanan->customer->name
+                ?? $pesanan->nama_penerima
+                ?? 'Customer';
 
             // Nomor order dari id pesanan
             $orderNumber = str_pad($pesanan->id, 2, '0', STR_PAD_LEFT);
@@ -50,13 +52,21 @@
 
             </div>
 
-            {{-- Tombol Picked Up by Driver --}}
+            {{-- Tombol Picked Up by Driver (aktif hanya jika status sudah 'assigned') --}}
+            @php
+                $isAssigned = $pesanan->status === 'assigned';
+            @endphp
             <button
                 type="button"
                 class="order-pickup-btn"
-                onclick="showPickupConfirm({{ $pesanan->id }}, '{{ str_pad($pesanan->id, 2, '0', STR_PAD_LEFT) }}')"
+                @if (!$isAssigned)
+                    disabled
+                    title="Menunggu courier menekan Pick This Order"
+                @else
+                    onclick="showPickupConfirm({{ $pesanan->id }}, '{{ str_pad($pesanan->id, 2, '0', STR_PAD_LEFT) }}')"
+                @endif
             >
-                Picked Up by Driver
+                {{ $isAssigned ? 'Picked Up by Driver' : 'Picked Up by Driver (Menunggu Courier)' }}
             </button>
 
         </div>

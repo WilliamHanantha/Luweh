@@ -18,13 +18,8 @@ class PenukaranPoinController extends Controller
      */
     private function demoCourier(): User
     {
-        return User::firstOrCreate(
-            ['email' => 'demo.courier@luweh.test'],
-            [
-                'name' => 'Demo Courier',
-                'password' => Hash::make('password'),
-            ]
-        );
+        // Sejak ada login: pakai akun kurir yang sedang login, bukan akun demo
+        return auth()->user();
     }
 
     /**
@@ -36,7 +31,7 @@ class PenukaranPoinController extends Controller
 
         $kontribusi = Kontribusi::firstOrCreate(
             ['user_id' => $courier->id],
-            ['total_point' => 150]
+            ['total_point' => 0]
         );
 
         $produkMitras = ProdukMitra::with('restoran')
@@ -60,7 +55,7 @@ class PenukaranPoinController extends Controller
 
         $kontribusi = Kontribusi::firstOrCreate(
             ['user_id' => $courier->id],
-            ['total_point' => 150]
+            ['total_point' => 0]
         );
 
         $produkMitra = ProdukMitra::with('restoran')
@@ -154,5 +149,5 @@ class PenukaranPoinController extends Controller
      * The main UC14 flow now displays the receipt
      * directly on the confirmation page.
      */
-    
+
 }

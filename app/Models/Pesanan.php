@@ -23,6 +23,16 @@ class Pesanan extends Model
         return $this->belongsTo(Restoran::class);
     }
 
+    public function fnbOwner()
+    {
+        return $this->belongsTo(User::class, 'fnb_user_id');
+    }
+
+    public function customer()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function itemPesanans()
     {
         return $this->hasMany(ItemPesanan::class);

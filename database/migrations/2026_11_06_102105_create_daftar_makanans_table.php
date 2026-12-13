@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('daftar_makanans', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('penjual_id')->constrained('users')->cascadeOnDelete();
             $table->string('nama_makanan');
             $table->string('image')->nullable();
             $table->string('deskripsi');

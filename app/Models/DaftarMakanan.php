@@ -10,6 +10,8 @@ class DaftarMakanan extends Model
     use HasFactory;
 
     protected $fillable = [
+        'penjual_id',
+        'restoran_id',
         'nama_makanan',
         'image',
         'deskripsi',
@@ -17,5 +19,11 @@ class DaftarMakanan extends Model
         'stok',
         'status',
         'gambar',
+        'berat_gram',
     ];
+
+    public function penjual()
+    {
+        return $this->belongsTo(User::class, 'penjual_id');
+    }
 }

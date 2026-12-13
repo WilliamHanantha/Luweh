@@ -19,7 +19,11 @@
     <!-- HEADER -->
     <header class="header">
         <div class="d-flex justify-content-between align-items-center">
-            <img src="{{ asset('assets/images/logo.svg') }}" alt="Logo LUWEH">
+            {{-- Logo teks: tetap tajam dan tagline terbaca di semua ukuran layar --}}
+            <div class="header-brand" aria-label="LUWEH - Arek Luwe Saviour">
+                <span class="header-brand-word">LUWE<span class="header-brand-h">H</span></span>
+                <span class="header-brand-tagline">Arek Luwe Saviour</span>
+            </div>
 
             <button class="btn text-white fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
                 ☰
@@ -63,7 +67,7 @@
             @endphp
             <div class="header-action {{ $showHistory ? '' : 'd-none' }}">
                 <a href="{{ $historyUrl }}" class="header-history-btn" aria-label="History" title="History">
-                    <img src="{{ asset('assets/images/history.svg') }}" alt="History" class="history-icon">
+                    <img src="{{ asset('assets/images/history.png') }}" alt="History" class="history-icon">
                 </a>
             </div>
         </div>

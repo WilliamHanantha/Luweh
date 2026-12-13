@@ -9,13 +9,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
-            $table->string('role')
-                ->default('customer')
-                ->after('email');
+        if (!Schema::hasColumn('users', 'role')) {
+            Schema::table('users', function (Blueprint $table) {
+                $table->string('role')
+                    ->default('customer')
+                    ->after('email');
 
-            $table->index('role');
-        });
+                $table->index('role');
+            });
+        }
     }
 
     public function down(): void
