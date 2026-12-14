@@ -71,7 +71,21 @@
                        autocomplete="off">
             </div>
 
-            {{-- 4. Price (Rp) --}}
+            {{-- 4. Weight (gram) --}}
+            <div class="form-group-custom">
+                <label class="form-label-custom" for="berat_gram">Weight (gram)</label>
+                <input type="number"
+                       name="berat_gram"
+                       id="berat_gram"
+                       class="form-input-underline"
+                       placeholder="Ex: 250"
+                       min="1"
+                       value="{{ old('berat_gram', 250) }}"
+                       required
+                       autocomplete="off">
+            </div>
+
+            {{-- 5. Price (Rp) --}}
             <div class="form-group-custom">
                 <label class="form-label-custom" for="harga">Price (Rp)</label>
                 <input type="number"

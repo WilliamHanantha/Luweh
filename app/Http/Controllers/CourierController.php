@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kontribusi;
 use App\Models\Pesanan;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -89,32 +90,60 @@ class CourierController extends Controller
             return redirect()->route('courier.activity')->with('error', $pesan);
         }
 
-        DB::transaction(function () use ($pesanan) {
+        $earnedPoints = Pesanan::calculateCourierPoints((float) ($pesanan->jarak ?? 1.0));
+
+        $beratGram = (int) ($pesanan->total_berat_makanan ?? 0);
+        if ($beratGram <= 0) {
+            $pesanan->loadMissing('itemPesanans.daftarMakanan');
+            foreach ($pesanan->itemPesanans as $item) {
+                $beratGram += (int) $item->kuantitas * (int) ($item->daftarMakanan->berat_gram ?? 250);
+            }
+        }
+        $foodSavedKg = round($beratGram / 1000, 2);
+
+        DB::transaction(function () use ($pesanan, $earnedPoints, $foodSavedKg, $beratGram) {
             // Poin hanya diberikan sekali: kalau pesanan sudah selesai sebelumnya, tidak ditambah lagi
             $sudahSelesai = in_array($pesanan->status, ['completed', 'complete'], true);
 
             $pesanan->update([
-                'status' => 'completed',
+                'status'              => 'completed',
+                'total_berat_makanan' => $pesanan->total_berat_makanan ?: $beratGram,
             ]);
 
             if (!$sudahSelesai) {
-                $kontribusi = Kontribusi::firstOrCreate(
-                    ['user_id' => $pesanan->courier_user_id],
-                    ['total_point' => 0]
-                );
-                $kontribusi->increment('total_point', self::POIN_PER_ANTARAN);
+                $courier = User::lockForUpdate()->find($pesanan->courier_user_id);
+                if ($courier) {
+                    $courier->point = round(((float) ($courier->point ?? 0)) + $earnedPoints, 1);
+                    $courier->food_saved = round(((float) ($courier->food_saved ?? 0)) + $foodSavedKg, 2);
+                    $courier->save();
+
+                    $kontribusi = Kontribusi::firstOrCreate(
+                        ['user_id' => $courier->id],
+                        ['total_point' => 0]
+                    );
+                    $kontribusi->total_point = (int) round($courier->point);
+                    $kontribusi->save();
+                }
+
+                if ($pesanan->user_id) {
+                    $customer = User::lockForUpdate()->find($pesanan->user_id);
+                    if ($customer) {
+                        $customer->food_saved = round(((float) ($customer->food_saved ?? 0)) + $foodSavedKg, 2);
+                        $customer->save();
+                    }
+                }
             }
         });
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Pesanan #' . $pesanan->id . ' telah sampai dan selesai diantar!',
+                'message' => 'Pesanan #' . $pesanan->id . ' telah sampai! +' . $earnedPoints . ' poin ditambahkan.',
                 'status'  => 'completed',
             ]);
         }
 
-        return redirect()->route('courier.activity')->with('success', 'Pesanan #' . $pesanan->id . ' telah sampai dan selesai diantar!');
+        return redirect()->route('courier.activity')->with('success', 'Pesanan #' . $pesanan->id . ' telah sampai! +' . $earnedPoints . ' poin ditambahkan.');
     }
 
     /**

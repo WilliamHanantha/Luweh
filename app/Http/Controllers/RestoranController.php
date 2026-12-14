@@ -16,6 +16,8 @@ class RestoranController extends Controller
 
         $search = trim((string) $request->query('search', ''));
 
+        $customer = auth()->user();
+
         $restorans = User::where('role', 'fnb-owner')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
@@ -24,7 +26,12 @@ class RestoranController extends Controller
                 });
             })
             ->orderByDesc('rating')
-            ->get();
+            ->get()
+            ->map(function ($resto) use ($customer) {
+                $computed = $customer ? $customer->distanceKmTo($resto) : null;
+                $resto->calculated_distance = $computed ?? (float) ($resto->jarak ?? 1.5);
+                return $resto;
+            });
 
         return view('customer.customer-home', [
             'restorans' => $restorans,

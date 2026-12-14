@@ -71,6 +71,8 @@ class AuthController extends Controller
             'username'   => ['required', 'string', 'max:50', 'unique:users,username'],
             'email'      => ['required', 'email', 'max:50', 'unique:users,email'],
             'alamat'     => ['required', 'string', 'max:100'],
+            'latitude'   => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'  => ['nullable', 'numeric', 'between:-180,180'],
             'no_telepon' => ['nullable', 'string', 'max:50'],
             'password'   => ['required', 'string', 'min:6', 'confirmed'],
         ]);
@@ -83,6 +85,10 @@ class AuthController extends Controller
             'password'     => Hash::make($validated['password']),
             'role'         => 'customer',
             'alamat'       => $validated['alamat'],
+            'latitude'     => $validated['latitude'] ?? null,
+            'longitude'    => $validated['longitude'] ?? null,
+            'point'        => null,
+            'food_saved'   => 0,
             'nama_resto'   => null,
             'alamat_resto' => null,
             'rating'       => null,
@@ -99,28 +105,35 @@ class AuthController extends Controller
     public function registerFnbOwner(Request $request)
     {
         $validated = $request->validate([
-            'username'      => ['required', 'string', 'max:50', 'unique:users,username'],
-            'email'         => ['required', 'email', 'max:50', 'unique:users,email'],
-            'nama_resto'    => ['required', 'string', 'max:50'],
-            'alamat_resto'  => ['required', 'string', 'max:100'],
-            'no_telepon'    => ['nullable', 'string', 'max:50'],
-            'password'      => ['required', 'string', 'min:6', 'confirmed'],
-            'identity_card' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'username'           => ['required', 'string', 'max:50', 'unique:users,username'],
+            'email'              => ['required', 'email', 'max:50', 'unique:users,email'],
+            'nama_resto'         => ['required', 'string', 'max:50'],
+            'alamat_resto'       => ['required', 'string', 'max:100'],
+            'latitude'           => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude'          => ['nullable', 'numeric', 'between:-180,180'],
+            'no_telepon'         => ['nullable', 'string', 'max:50'],
+            'password'           => ['required', 'string', 'min:6', 'confirmed'],
+            'setuju_tukar_point' => ['accepted'],
         ]);
 
         $user = User::create([
-            'name'         => $validated['username'],
-            'username'     => $validated['username'],
-            'email'        => $validated['email'],
-            'no_telepon'   => $validated['no_telepon'] ?? null,
-            'password'     => Hash::make($validated['password']),
-            'role'         => 'fnb-owner',
-            'nama_resto'   => $validated['nama_resto'],
-            'alamat_resto' => $validated['alamat_resto'],
-            'rating'       => 0.0,
-            'gambar'       => null,
-            'alamat'       => null,
-            'vehicle_type' => null,
+            'name'               => $validated['username'],
+            'username'           => $validated['username'],
+            'email'              => $validated['email'],
+            'no_telepon'         => $validated['no_telepon'] ?? null,
+            'password'           => Hash::make($validated['password']),
+            'role'               => 'fnb-owner',
+            'nama_resto'         => $validated['nama_resto'],
+            'alamat_resto'       => $validated['alamat_resto'],
+            'latitude'           => $validated['latitude'] ?? null,
+            'longitude'          => $validated['longitude'] ?? null,
+            'setuju_tukar_point' => true,
+            'point'              => null,
+            'food_saved'         => null,
+            'rating'             => 0.0,
+            'gambar'             => null,
+            'alamat'             => null,
+            'vehicle_type'       => null,
         ]);
 
         Auth::login($user);
@@ -137,7 +150,6 @@ class AuthController extends Controller
             'vehicle_type'  => ['required', 'string', 'max:30'],
             'no_telepon'    => ['nullable', 'string', 'max:50'],
             'password'      => ['required', 'string', 'min:6', 'confirmed'],
-            'identity_card' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
         ]);
 
         $user = User::create([
@@ -148,6 +160,8 @@ class AuthController extends Controller
             'password'     => Hash::make($validated['password']),
             'role'         => 'courrier',
             'vehicle_type' => $validated['vehicle_type'],
+            'point'        => 0,
+            'food_saved'   => 0,
             'nama_resto'   => null,
             'alamat_resto' => null,
             'rating'       => null,

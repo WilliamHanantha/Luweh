@@ -78,6 +78,32 @@
         </div>
     @endif
 
+    {{-- UC14 (kurir): Card jumlah poin yang dimiliki + tombol Redeem Points (di atas Total Food Saved) --}}
+    @if ($isCourier)
+        <div class="ms-card mb-3">
+            <div class="ms-card-head justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="ms-icon">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="#ffd62e" aria-hidden="true">
+                            <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2z"/>
+                        </svg>
+                    </span>
+                    <div>
+                        <div class="ms-label">Your Points</div>
+                        <div class="ms-sub">Tukarkan poinmu dengan makanan dari resto mitra LUWEH</div>
+                    </div>
+                </div>
+
+                <a href="{{ route('courier.redeem') }}" class="btn-luweh">Redeem Points</a>
+            </div>
+
+            <div class="ms-value">
+                <strong>{{ fmod((float) $points, 1) == 0 ? number_format($points, 0, ',', '.') : number_format($points, 1, ',', '.') }}</strong>
+                <span>Points</span>
+            </div>
+        </div>
+    @endif
+
     <div class="ms-stats">
         {{-- UC06: Total Food Saved (pelanggan & kurir) --}}
         <div class="ms-card">
@@ -121,12 +147,12 @@
                     </span>
                     <div>
                         <div class="ms-label">Total Points</div>
-                        <div class="ms-sub">+10 poin setiap pesanan selesai diantar</div>
+                        <div class="ms-sub">Diperoleh dari setiap pengantaran pesanan</div>
                     </div>
                 </div>
 
                 <div class="ms-value">
-                    <strong>{{ number_format($points, 0, ',', '.') }}</strong>
+                    <strong>{{ fmod((float) $points, 1) == 0 ? number_format($points, 0, ',', '.') : number_format($points, 1, ',', '.') }}</strong>
                     <span>Points</span>
                 </div>
 
@@ -134,11 +160,8 @@
                     <div class="ms-progress" role="progressbar" aria-valuenow="{{ round($persenPoin) }}" aria-valuemin="0" aria-valuemax="100">
                         <div class="ms-progress-bar" style="width: {{ $persenPoin }}%;"></div>
                     </div>
-                    <div class="ms-progress-text mt-1">{{ $points }} / {{ $syaratPoin }} poin untuk sertifikat</div>
+                    <div class="ms-progress-text mt-1">{{ fmod((float) $points, 1) == 0 ? number_format($points, 0, ',', '.') : number_format($points, 1, ',', '.') }} / {{ $syaratPoin }} poin untuk sertifikat</div>
                 </div>
-
-                {{-- UC14 (kurir): masuk ke halaman Redeem Points dari Milestone --}}
-                <a href="{{ route('courier.redeem') }}" class="btn-luweh align-self-start">Redeem Points</a>
             </div>
         @endif
     </div>

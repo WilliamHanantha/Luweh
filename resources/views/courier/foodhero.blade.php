@@ -24,15 +24,22 @@
             $deliveryLoc = $pesanan->alamat_pengiriman ?? ($pesanan->customer->alamat ?? 'Alamat Pengiriman Belum Diisi');
             $imageSrc = ($owner && $owner->gambar) ? $owner->gambar : (($resto && $resto->gambar) ? $resto->gambar : 'assets/images/nasi-goreng.png');
             $questNumber = str_pad($pesanan->id, 2, '0', STR_PAD_LEFT);
+            $jarakKm = (float) ($pesanan->jarak ?? 1.0);
+            $questPoints = \App\Models\Pesanan::calculateCourierPoints($jarakKm);
+            $pointsLabel = rtrim(rtrim(number_format($questPoints, 1, '.', ''), '0'), '.');
         @endphp
 
         <div class="foodhero-card" id="foodhero-card-{{ $pesanan->id }}">
-            {{-- Top: image + meta --}}
+            {{-- Top: image + meta + reward points --}}
             <div class="foodhero-card-top">
                 <img src="{{ asset($imageSrc) }}" alt="{{ $namaResto }}" class="foodhero-img">
-                <div class="foodhero-meta">
+                <div class="foodhero-meta flex-grow-1">
                     <div class="foodhero-quest-number">Quest Number #{{ $questNumber }}</div>
                     <div class="foodhero-name">{{ $namaResto }}</div>
+                </div>
+                <div class="text-end ms-auto flex-shrink-0" style="background:#fff6d6;border:1.5px solid #ffd629;border-radius:14px;padding:6px 12px;">
+                    <div style="font-size:15px;font-weight:800;color:#4f6a12;line-height:1.1;">+{{ $pointsLabel }} Pts</div>
+                    <div style="font-size:11px;font-weight:600;color:#7a8e43;">{{ number_format($jarakKm, 1) }} km</div>
                 </div>
             </div>
 

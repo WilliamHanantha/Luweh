@@ -201,7 +201,9 @@ class OrderNowController extends Controller
             ? $customer->alamat
             : ($fnbOwner->alamat_resto ?? '-');
 
-        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman) {
+        $jarak = $customer->distanceKmTo($fnbOwner) ?? (float) ($fnbOwner->jarak ?? 1.0);
+
+        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman, $jarak) {
             $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))
                 ->lockForUpdate()
                 ->get()
@@ -209,16 +211,19 @@ class OrderNowController extends Controller
 
             // Simpan pesanan ke database dengan status 'new'
             $pesanan = Pesanan::create([
-                'user_id'           => $customer->id,
-                'fnb_user_id'       => $fnbUserId,
-                'status'            => 'new',
-                'metode_pengiriman' => $method,
-                'alamat_pengiriman' => $alamatPengiriman,
-                'nama_penerima'     => $customer->username ?? $customer->name ?? 'Customer',
-                'total_harga'       => 0,
+                'user_id'             => $customer->id,
+                'fnb_user_id'         => $fnbUserId,
+                'status'              => 'new',
+                'metode_pengiriman'   => $method,
+                'alamat_pengiriman'   => $alamatPengiriman,
+                'jarak'               => $jarak,
+                'total_berat_makanan' => 0,
+                'nama_penerima'       => $customer->username ?? $customer->name ?? 'Customer',
+                'total_harga'         => 0,
             ]);
 
             $price = 0;
+            $totalBeratGram = 0;
             foreach ($cartItems as $makananId => $qty) {
                 $makanan = $makanans->get($makananId);
                 if (!$makanan || $qty <= 0 || $makanan->stok <= 0) {
@@ -226,6 +231,7 @@ class OrderNowController extends Controller
                 }
 
                 $validQty = min((int) $qty, (int) $makanan->stok);
+                $beratItem = (int) ($makanan->berat_gram ?? 250);
 
                 ItemPesanan::create([
                     'pesanan_id'        => $pesanan->id,
@@ -242,10 +248,12 @@ class OrderNowController extends Controller
                 $makanan->save();
 
                 $price += $makanan->harga * $validQty;
+                $totalBeratGram += $beratItem * $validQty;
             }
 
             $pesanan->update([
-                'total_harga' => $price,
+                'total_berat_makanan' => $totalBeratGram,
+                'total_harga'         => $price,
             ]);
         });
 
@@ -258,11 +266,18 @@ class OrderNowController extends Controller
     // Delivery boleh jika jarak restoran <= 5 km. Jarak kosong = belum diketahui, tetap diizinkan.
     private function bolehDelivery(?User $fnbOwner): bool
     {
-        if ($fnbOwner === null || $fnbOwner->jarak === null) {
+        if ($fnbOwner === null) {
             return true;
         }
 
-        return (float) $fnbOwner->jarak <= self::BATAS_DELIVERY_KM;
+        $customer = auth()->user();
+        $dist = ($customer ? $customer->distanceKmTo($fnbOwner) : null) ?? ($fnbOwner->jarak !== null ? (float) $fnbOwner->jarak : null);
+
+        if ($dist === null) {
+            return true;
+        }
+
+        return $dist <= self::BATAS_DELIVERY_KM;
     }
 
     private function pesanTerlaluJauh(): string
