@@ -147,7 +147,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'username'      => ['required', 'string', 'max:50', 'unique:users,username'],
             'email'         => ['required', 'email', 'max:50', 'unique:users,email'],
-            'vehicle_type'  => ['required', 'string', 'max:30'],
+            'vehicle_type'  => ['required', 'string', 'in:Motor,Mobil'],
             'no_telepon'    => ['nullable', 'string', 'max:50'],
             'password'      => ['required', 'string', 'min:6', 'confirmed'],
         ]);

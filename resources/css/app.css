@@ -1514,6 +1514,18 @@ body {
     box-shadow: 0 0 0 3px rgba(125, 155, 35, 0.12);
 }
 
+select.auth-input {
+    cursor: pointer;
+}
+
+select.auth-input:invalid {
+    color: #b7c49d;
+}
+
+select.auth-input option {
+    color: #384b0c;
+}
+
 /* Identity Card Upload Box */
 .id-card-box {
     background-color: #f9faf8;
