@@ -111,6 +111,9 @@
             <div class="d-flex justify-content-between align-items-center">
                 <small class="text-muted">
                     Order #{{ $pesanan->id }}
+                    @if ($pesanan->created_at)
+                        &middot; {{ $pesanan->created_at->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB
+                    @endif
                 </small>
 
                 <span class="badge rounded-pill"
