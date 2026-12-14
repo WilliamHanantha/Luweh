@@ -32,7 +32,7 @@ class ProdukMitra extends Model
 
     public function restoran()
     {
-        return $this->belongsTo(Restoran::class);
+        return $this->belongsTo(User::class, 'restoran_id');
     }
 
     public function penukaranPoints()
