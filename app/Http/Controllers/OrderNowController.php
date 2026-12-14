@@ -201,7 +201,7 @@ class OrderNowController extends Controller
             ? $customer->alamat
             : ($fnbOwner->alamat_resto ?? '-');
 
-        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman) {
+        $pesanan = DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman) {
             $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))
                 ->lockForUpdate()
                 ->get()
@@ -245,14 +245,16 @@ class OrderNowController extends Controller
             }
 
             $pesanan->update([
-                'total_harga' => $price,
+            'total_harga' => $price,
             ]);
-        });
+
+            return $pesanan;
+            });
 
         // Bersihkan cart lokal setelah order dikonfirmasi
         session()->forget(['order_cart', 'order_method']);
 
-        return redirect('/customer-home')->with('success', 'Pesanan berhasil dibuat!');
+        return redirect()->route('customer.pengiriman', $pesanan->id)->with('success', 'Pesanan berhasil dibuat!');
     }
 
     // Delivery boleh jika jarak restoran <= 5 km. Jarak kosong = belum diketahui, tetap diizinkan.
