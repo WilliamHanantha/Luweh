@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\DaftarMakanan;
 use App\Models\ItemPesanan;
 use App\Models\Pesanan;
-use App\Models\Restoran;
 use Illuminate\Database\Seeder;
 
 class CourierPesananSeeder extends Seeder
@@ -15,58 +14,6 @@ class CourierPesananSeeder extends Seeder
      */
     public function run(): void
     {
-        // 5 Restoran dengan lokasi & gambar
-        $restoransData = [
-            [
-                'nama_resto' => 'Nasi Goreng Bu Ida',
-                'alamat'     => 'Jl. Mulyasari No. 25',
-                'jarak'      => 0.8,
-                'rating'     => 4.7,
-                'gambar'     => 'assets/images/nasi-goreng.png',
-            ],
-            [
-                'nama_resto' => 'Sinar Djaya Resto',
-                'alamat'     => 'Jl. Raya Gubeng No. 45',
-                'jarak'      => 1.2,
-                'rating'     => 4.8,
-                'gambar'     => 'assets/images/sinar-djaya.png',
-            ],
-            [
-                'nama_resto' => 'Warung Pak Harto',
-                'alamat'     => 'Jl. Semolowaru No. 10',
-                'jarak'      => 1.5,
-                'rating'     => 4.5,
-                'gambar'     => 'assets/images/nasi-goreng-card.png',
-            ],
-            [
-                'nama_resto' => 'Royal Kitchen',
-                'alamat'     => 'Jl. Keputih Tegal Timur No. 1',
-                'jarak'      => 1.6,
-                'rating'     => 4.6,
-                'gambar'     => 'assets/images/nasi-goreng.png',
-            ],
-            [
-                'nama_resto' => 'Ayam Bakar Wong Solo',
-                'alamat'     => 'Jl. Dharmawangsa No. 88',
-                'jarak'      => 2.1,
-                'rating'     => 4.9,
-                'gambar'     => 'assets/images/nasi-goreng.png',
-            ],
-        ];
-
-        $restoranMap = [];
-        foreach ($restoransData as $r) {
-            $resto = Restoran::firstOrCreate(
-                ['nama_resto' => $r['nama_resto']],
-                $r
-            );
-            $resto->update([
-                'alamat' => $r['alamat'],
-                'gambar' => $r['gambar'],
-            ]);
-            $restoranMap[$r['nama_resto']] = $resto;
-        }
-
         // 5 Pesanan dummy untuk Food Hero & Activity
         $pesananDummy = [
             [

@@ -11,7 +11,6 @@ class DaftarMakanan extends Model
 
     protected $fillable = [
         'penjual_id',
-        'restoran_id',
         'nama_makanan',
         'image',
         'deskripsi',
