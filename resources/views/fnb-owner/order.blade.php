@@ -99,10 +99,20 @@
 <script>
     let _pickupPesananId   = null;
     let _pickupCard        = null;
+    let _pickupSubmitting  = false;
+
+    function setPickupButtonsDisabled(disabled) {
+        const yesBtn = document.querySelector('#pickup-modal .pickup-btn-yes');
+        const noBtn  = document.querySelector('#pickup-modal .pickup-btn-no');
+        if (yesBtn) yesBtn.disabled = disabled;
+        if (noBtn)  noBtn.disabled  = disabled;
+    }
 
     function showPickupConfirm(pesananId, orderLabel, isPickUp = false) {
-        _pickupPesananId = pesananId;
-        _pickupCard      = document.getElementById('order-card-' + pesananId);
+        _pickupPesananId  = pesananId;
+        _pickupCard       = document.getElementById('order-card-' + pesananId);
+        _pickupSubmitting = false;
+        setPickupButtonsDisabled(false);
         document.getElementById('pickup-order-label').textContent = 'Order #' + orderLabel;
         document.getElementById('pickup-desc-text').textContent   = isPickUp
             ? 'sudah benar-benar diambil oleh customer?'
@@ -110,17 +120,24 @@
         document.getElementById('pickup-modal').style.display = 'flex';
     }
 
-    function closePickupModal() {
-        _pickupPesananId = null;
-        _pickupCard      = null;
+    function closePickupModal(force = false) {
+        if (_pickupSubmitting && !force) return;
+        _pickupPesananId  = null;
+        _pickupCard       = null;
+        _pickupSubmitting = false;
+        setPickupButtonsDisabled(false);
         document.getElementById('pickup-modal').style.display = 'none';
     }
 
     function confirmPickup() {
-        if (!_pickupPesananId) return;
+        if (!_pickupPesananId || _pickupSubmitting) return;
 
-        const url   = "{{ url('/fnb-owner/order/pesanan') }}/" + _pickupPesananId + "/pickup";
-        const token = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+        _pickupSubmitting = true;
+        setPickupButtonsDisabled(true);
+
+        const targetCard = _pickupCard;
+        const url        = "{{ url('/fnb-owner/order/pesanan') }}/" + _pickupPesananId + "/pickup";
+        const token      = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
         fetch(url, {
             method: 'POST',
@@ -130,23 +147,26 @@
                 'Accept'       : 'application/json',
             },
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, data };
+        })
+        .then(({ ok, status, data }) => {
+            if (ok && data.success) {
                 // Animasi fade-out + slide-up lalu hapus card dari DOM
-                if (_pickupCard) {
-                    const cardHeight = _pickupCard.offsetHeight;
+                if (targetCard) {
+                    const cardHeight = targetCard.offsetHeight;
                     const list       = document.getElementById('order-list');
 
                     // Ambil semua kartu setelah kartu ini untuk animasi naik
                     const allCards  = Array.from(list.querySelectorAll('.order-card'));
-                    const thisIndex = allCards.indexOf(_pickupCard);
+                    const thisIndex = allCards.indexOf(targetCard);
                     const below     = allCards.slice(thisIndex + 1);
 
                     // Fade-out kartu yang di-pickup
-                    _pickupCard.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
-                    _pickupCard.style.opacity    = '0';
-                    _pickupCard.style.transform  = 'translateX(40px)';
+                    targetCard.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
+                    targetCard.style.opacity    = '0';
+                    targetCard.style.transform  = 'translateX(40px)';
 
                     // Geser kartu di bawahnya ke atas secara smooth
                     const gap = 18; // sesuai gap di .order-list
@@ -156,7 +176,7 @@
                     });
 
                     setTimeout(() => {
-                        _pickupCard.remove();
+                        targetCard.remove();
 
                         // Reset transform kartu di bawah setelah dihapus
                         below.forEach(card => {
@@ -170,15 +190,19 @@
                         }
                     }, 420);
                 }
-                closePickupModal();
+                closePickupModal(true);
+            } else if (status === 419) {
+                closePickupModal(true);
+                alert('Sesi atau token keamanan telah berakhir. Halaman akan dimuat ulang.');
+                window.location.reload();
             } else {
-                alert('Gagal memperbarui status. Silakan coba lagi.');
-                closePickupModal();
+                closePickupModal(true);
+                alert(data.message || 'Gagal memperbarui status. Silakan coba lagi.');
             }
         })
         .catch(() => {
+            closePickupModal(true);
             alert('Terjadi kesalahan jaringan. Silakan coba lagi.');
-            closePickupModal();
         });
     }
 
