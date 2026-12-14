@@ -230,7 +230,7 @@ class OrderNowController extends Controller
 
         $jarak = $customer->distanceKmTo($fnbOwner) ?? (float) ($fnbOwner->jarak ?? 1.0);
 
-        DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman, $jarak) {
+        $pesanan = DB::transaction(function () use ($cartItems, $fnbUserId, $customer, $method, $alamatPengiriman, $jarak) {
             $makanans = DaftarMakanan::whereIn('id', array_keys($cartItems))
                 ->lockForUpdate()
                 ->get()
