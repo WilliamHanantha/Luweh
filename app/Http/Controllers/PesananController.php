@@ -38,20 +38,36 @@ class PesananController extends Controller
     }
 
     /**
-     * AJAX / POST: FnB Owner menekan Picked Up by Driver/Courier -> status menjadi 'picked up'.
+     * AJAX / POST: tombol konfirmasi di halaman Order restoran.
+     * - Delivery: status 'assigned' -> 'picked up' (kurir sudah mengambil dari restoran)
+     * - Pick-Up : status 'new' -> 'completed' (pelanggan sudah mengambil sendiri, tanpa kurir)
      */
     public function updateStatusDriver(Request $request, $id)
     {
-        $pesanan = Pesanan::findOrFail($id);
+        // Restoran hanya boleh mengubah pesanannya sendiri
+        $pesanan = Pesanan::where('id', $id)
+            ->where('fnb_user_id', auth()->id())
+            ->firstOrFail();
 
-        if ($pesanan->status !== 'assigned') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Pesanan belum diambil oleh courier (status harus assigned).',
-            ], 422);
+        if ($pesanan->metode_pengiriman === 'Pick Up') {
+            if ($pesanan->status !== 'new') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan Pick-Up ini sudah diproses.',
+                ], 422);
+            }
+
+            $pesanan->update(['status' => 'completed']);
+        } else {
+            if ($pesanan->status !== 'assigned') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Pesanan belum diambil oleh courier (status harus assigned).',
+                ], 422);
+            }
+
+            $pesanan->update(['status' => 'picked up']);
         }
-
-        $pesanan->update(['status' => 'picked up']);
 
         return response()->json([
             'success'    => true,
