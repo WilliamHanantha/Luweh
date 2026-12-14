@@ -19,6 +19,8 @@ class CourierController extends Controller
         $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
             ->where('status', 'new')
             ->whereNull('courier_user_id')
+            // Pick-Up tidak memakai kurir: hanya pesanan Delivery yang tampil di Food Hero
+            ->where(fn ($q) => $q->whereNull('metode_pengiriman')->orWhere('metode_pengiriman', '!=', 'Pick Up'))
             ->orderBy('id', 'asc')
             ->get();
 
@@ -35,6 +37,7 @@ class CourierController extends Controller
         $pesanan = Pesanan::where('id', $id)
             ->where('status', 'new')
             ->whereNull('courier_user_id')
+            ->where(fn ($q) => $q->whereNull('metode_pengiriman')->orWhere('metode_pengiriman', '!=', 'Pick Up'))
             ->firstOrFail();
 
         $pesanan->update([
