@@ -43,9 +43,8 @@ class NotifikasiController extends Controller
             ]);
         }
 
-        return redirect()->route(
-            'customer.pengiriman',
-            $notifikasi->pesanan_id
+        return redirect()->to(
+            route('customer.pengiriman', $notifikasi->pesanan_id) . '#ulasan'
         );
     }
 }

@@ -72,6 +72,8 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     // UC05 - Memantau Status Pengiriman
     Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']) ->name('customer.pengiriman');
     Route::post('/pengiriman/{id}/cancel', [PengirimanController::class, 'cancel'])->name('customer.pengiriman.cancel');
+    // Penilaian restoran (setelah pesanan selesai)
+    Route::post('/pengiriman/{id}/ulasan', [UlasanController::class, 'store'])->name('customer.ulasan.store');
 
 
 // UC08 - Notifikasi pesanan sampai

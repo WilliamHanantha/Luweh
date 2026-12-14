@@ -21,7 +21,7 @@
         </h4>
 
         @forelse ($notifikasis as $notifikasi)
-            <form action="{{ route('customer.notifikasi.read', $notifikasi->id) }}" method="POST" class="mb-3">
+            <form action="{{ route('customer.notifikasi.read', $notifikasi->id) }}" method="POST" class="mb-3 js-notifikasi-form">
                 @csrf
 
                 <button type="submit" class="card w-100 text-start rounded-4 p-4 shadow-sm"
@@ -164,10 +164,29 @@
 
 @push('scripts')
     <script>
-        setInterval(function() {
-            if (document.visibilityState === 'visible') {
+        let isNavigatingFromActivity = false;
+
+        const activityReloadTimer = setInterval(function() {
+            if (!isNavigatingFromActivity && document.visibilityState === 'visible') {
                 window.location.reload();
             }
         }, 10000);
+
+        document.querySelectorAll('.js-notifikasi-form').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                if (isNavigatingFromActivity) {
+                    e.preventDefault();
+                    return;
+                }
+
+                isNavigatingFromActivity = true;
+                clearInterval(activityReloadTimer);
+
+                const submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+            });
+        });
     </script>
 @endpush
