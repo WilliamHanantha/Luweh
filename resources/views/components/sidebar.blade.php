@@ -10,63 +10,73 @@
         @php
             $role = auth()->user()->role ?? null;
 
-            // Kurir dikenali dari peran akun, agar menu kurir tetap muncul di halaman bersama seperti /milestone
             $isCourier = in_array($role, ['courrier', 'courier'], true)
                 || request()->is('courier*')
                 || (View::hasSection('role') && trim(View::yieldContent('role')) === 'courier');
 
-            $isCustomer = $role === 'customer' && !request()->is('fnb-owner*') && !request()->is('courier*');
+            $isCustomer = $role === 'customer'
+                && !request()->is('fnb-owner*')
+                && !request()->is('courier*');
         @endphp
 
         <nav class="luweh-sidebar-nav">
+
             @if ($isCourier)
-                <a href="{{ route('courier.foodhero') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.foodhero') ? 'active' : '' }}">
+
+                <a href="{{ route('courier.foodhero') }}"
+                    class="luweh-sidebar-link {{ request()->routeIs('courier.foodhero') ? 'active' : '' }}">
                     Food Hero
                 </a>
 
-                <a href="{{ route('courier.activity') }}" class="luweh-sidebar-link {{ request()->routeIs('courier.activity') ? 'active' : '' }}">
+                <a href="{{ route('courier.activity') }}"
+                    class="luweh-sidebar-link {{ request()->routeIs('courier.activity') ? 'active' : '' }}">
                     Activity
                 </a>
 
-
                 {{-- UC06: statistik kontribusi kurir --}}
-                <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                <a href="{{ route('milestone') }}"
+                    class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
                     Milestone
                 </a>
-            @elseif ($isCustomer)
 
             @elseif ($isCustomer)
 
-            <a href="{{ url('/customer-home') }}"
-            class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
-                Home
-            </a>
+                <a href="{{ url('/customer-home') }}"
+                    class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
+                    Home
+                </a>
 
-            {{-- UC05 & UC08: Aktivitas dan notifikasi pelanggan --}}
-            <a href="{{ route('customer.activity') }}"
-            class="luweh-sidebar-link {{ request()->routeIs('customer.activity', 'customer.pengiriman') ? 'active' : '' }}">
-                Activity
-            </a>
+                {{-- UC05 & UC08: Aktivitas dan notifikasi pelanggan --}}
+                <a href="{{ route('customer.activity') }}"
+                    class="luweh-sidebar-link {{ request()->routeIs('customer.activity', 'customer.pengiriman') ? 'active' : '' }}">
+                    Activity
+                </a>
 
-            {{-- UC06: statistik kontribusi pelanggan --}}
-            <a href="{{ route('milestone') }}"
-            class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
-                Milestone
-            </a>
+                {{-- UC06: statistik kontribusi pelanggan --}}
+                <a href="{{ route('milestone') }}"
+                    class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                    Milestone
+                </a>
 
             @else
-                <a href="{{ url('/fnb-owner') }}" class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
+
+                <a href="{{ url('/fnb-owner') }}"
+                    class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
                     Your Menu
                 </a>
 
-                <a href="{{ url('/fnb-owner/order') }}" class="luweh-sidebar-link {{ request()->is('*order*') ? 'active' : '' }}">
+                <a href="{{ url('/fnb-owner/order') }}"
+                    class="luweh-sidebar-link {{ request()->is('*order*') ? 'active' : '' }}">
                     Order
                 </a>
 
-                <a href="{{ url('/profile') }}" class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
+                <a href="{{ url('/profile') }}"
+                    class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
                     Profile
                 </a>
+
             @endif
+
         </nav>
 
         @auth
