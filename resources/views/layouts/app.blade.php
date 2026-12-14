@@ -19,11 +19,9 @@
     <!-- HEADER -->
     <header class="header">
         <div class="d-flex justify-content-between align-items-center">
-            {{-- Logo teks: tetap tajam dan tagline terbaca di semua ukuran layar --}}
-            <div class="header-brand" aria-label="LUWEH - Arek Luwe Saviour">
-                <span class="header-brand-word">LUWE<span class="header-brand-h">H</span></span>
-                <span class="header-brand-tagline">Arek Luwe Saviour</span>
-            </div>
+            <a href="{{ url('/') }}" class="header-brand" aria-label="LUWEH - Arek Luwe Saviour">
+                <img src="{{ asset('assets/images/logo.png') }}" alt="LUWEH - Arek Luwe Saviour" class="header-logo">
+            </a>
 
             <button class="btn text-white fs-3" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar">
                 ☰

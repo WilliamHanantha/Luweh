@@ -52,21 +52,24 @@
 
             </div>
 
-            {{-- Tombol Picked Up by Driver (aktif hanya jika status sudah 'assigned') --}}
+            {{-- Pick-Up: aktif saat status 'new' (restoran mengonfirmasi pelanggan sudah mengambil).
+                 Delivery: aktif setelah kurir menekan Pick This Order (status 'assigned'). --}}
             @php
-                $isAssigned = $pesanan->status === 'assigned';
+                $isPickUp  = $pesanan->metode_pengiriman === 'Pick Up';
+                $bisaTekan = $isPickUp ? $pesanan->status === 'new' : $pesanan->status === 'assigned';
+                $teksAktif = $isPickUp ? 'Picked Up by Customer' : 'Picked Up by Driver';
             @endphp
             <button
                 type="button"
                 class="order-pickup-btn"
-                @if (!$isAssigned)
+                @if (!$bisaTekan)
                     disabled
                     title="Menunggu courier menekan Pick This Order"
                 @else
-                    onclick="showPickupConfirm({{ $pesanan->id }}, '{{ str_pad($pesanan->id, 2, '0', STR_PAD_LEFT) }}')"
+                    onclick="showPickupConfirm({{ $pesanan->id }}, '{{ str_pad($pesanan->id, 2, '0', STR_PAD_LEFT) }}', {{ $isPickUp ? 'true' : 'false' }})"
                 @endif
             >
-                {{ $isAssigned ? 'Picked Up by Driver' : 'Picked Up by Driver (Menunggu Courier)' }}
+                {{ $bisaTekan ? $teksAktif : $teksAktif . ' (Menunggu Courier)' }}
             </button>
 
         </div>
@@ -84,7 +87,7 @@
         <div class="pickup-modal-icon">🛵</div>
         <div class="pickup-modal-title">Konfirmasi Pengambilan</div>
         <div class="pickup-modal-desc">
-            Apakah pesanan <strong id="pickup-order-label"></strong> sudah benar-benar diambil oleh kurir?
+            Apakah pesanan <strong id="pickup-order-label"></strong> <span id="pickup-desc-text">sudah benar-benar diambil oleh kurir?</span>
         </div>
         <div class="pickup-modal-actions">
             <button type="button" class="pickup-btn-no" onclick="closePickupModal()">Tidak</button>

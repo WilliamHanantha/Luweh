@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\User;
 use App\Models\Kontribusi;
 use App\Models\ProdukMitra;
-use App\Models\Restoran;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -73,20 +72,13 @@ class RedeemPointsSeeder extends Seeder
             ],
         ];
 
-        foreach ($products as $product) {
-            $restoran = Restoran::firstOrCreate(
-                ['nama_resto' => $product['partner']],
-                [
-                    'alamat' => 'Surabaya',
-                    'jarak' => 1.0,
-                    'rating' => 4.5,
-                ]
-            );
+        $ownerId = User::where('role', 'fnb-owner')->value('id');
 
+        foreach ($products as $product) {
             ProdukMitra::firstOrCreate(
                 ['nama_produk' => $product['nama_produk']],
                 [
-                    'restoran_id' => $restoran->id,
+                    'restoran_id' => $ownerId,
                     'deskripsi' => $product['deskripsi'],
                     'gambar' => null,
                     'poin_dibutuhkan' => $product['poin_dibutuhkan'],
