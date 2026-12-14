@@ -83,6 +83,41 @@
             background-color: rgba(224, 72, 72, 0.1);
             color: #c93333;
         }
+
+        .profile-rating-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .profile-rating-score {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 28px;
+            font-weight: 800;
+            color: #4f6a12;
+            line-height: 1;
+        }
+
+        .profile-rating-stars {
+            display: inline-flex;
+            gap: 3px;
+            font-size: 18px;
+            color: #d4dec0;
+        }
+
+        .profile-rating-stars .filled {
+            color: #fabc22;
+        }
+
+        .profile-rating-meta {
+            font-size: 13px;
+            font-weight: 600;
+            color: #6b7d3b;
+            margin-top: 4px;
+        }
     </style>
 @endpush
 
@@ -102,6 +137,36 @@
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
+            </div>
+        @endif
+
+        @if ($isFnbOwner)
+            @php
+                $ratingValue = round((float) ($user->rating ?? 0), 1);
+                $filledStars = (int) round($ratingValue);
+            @endphp
+            <div class="profile-card">
+                <div class="profile-card-title mb-2">Rating Restoran</div>
+                <div class="profile-rating-card">
+                    <div>
+                        <div class="fw-bold" style="color: #384b0c; font-size: 15px;">
+                            {{ $user->nama_resto ?? ($user->username ?? $user->name) }}
+                        </div>
+                        <div class="profile-rating-stars mt-1" aria-label="Rating {{ number_format($ratingValue, 1) }} dari 5">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <span class="{{ $i <= $filledStars ? 'filled' : '' }}">&#9733;</span>
+                            @endfor
+                        </div>
+                        <div class="profile-rating-meta">
+                            {{ $totalUlasan > 0 ? "Dari {$totalUlasan} ulasan pelanggan" : 'Belum ada ulasan pelanggan' }}
+                        </div>
+                    </div>
+
+                    <div class="profile-rating-score">
+                        <span>{{ number_format($ratingValue, 1) }}</span>
+                        <span style="color: #fabc22; font-size: 24px;">&#9733;</span>
+                    </div>
+                </div>
             </div>
         @endif
 
@@ -131,36 +196,38 @@
             </form>
         </div>
 
-        {{-- Card 2: Edit Alamat (Maps + Detail Lokasi) --}}
-        <div class="profile-card">
-            <div class="profile-card-title">Edit Alamat</div>
+        {{-- Card 2: Edit Alamat (Maps + Detail Lokasi, khusus Customer & FnB Owner) --}}
+        @if (!$isCourier)
+            <div class="profile-card">
+                <div class="profile-card-title">{{ $isFnbOwner ? 'Edit Alamat Restoran' : 'Edit Alamat' }}</div>
 
-            <form action="{{ route('profile.update-address') }}" method="POST">
-                @csrf
-                @method('PUT')
+                <form action="{{ route('profile.update-address') }}" method="POST">
+                    @csrf
+                    @method('PUT')
 
-                <x-map-picker
-                    label="Pin Lokasi di Map"
-                    :lat="$user->latitude ?? -7.2575"
-                    :lng="$user->longitude ?? 112.7521" />
+                    <x-map-picker
+                        :label="$isFnbOwner ? 'Pin Lokasi Restoran di Map' : 'Pin Lokasi di Map'"
+                        :lat="$user->latitude ?? -7.2575"
+                        :lng="$user->longitude ?? 112.7521" />
 
-                <div class="mb-3">
-                    <label class="auth-field-label" for="detail_lokasi">Detail Lokasi</label>
-                    <input type="text"
-                           id="detail_lokasi"
-                           name="detail_lokasi"
-                           class="profile-input"
-                           value="{{ old('detail_lokasi', $alamatDetail ?? '') }}"
-                           placeholder="Masukkan detail alamat"
-                           maxlength="{{ in_array($user->role, ['courrier', 'courier'], true) ? 50 : 100 }}"
-                           required>
-                </div>
+                    <div class="mb-3">
+                        <label class="auth-field-label" for="detail_lokasi">Detail Lokasi</label>
+                        <input type="text"
+                               id="detail_lokasi"
+                               name="detail_lokasi"
+                               class="profile-input"
+                               value="{{ old('detail_lokasi', $alamatDetail ?? '') }}"
+                               placeholder="Masukkan detail alamat"
+                               maxlength="100"
+                               required>
+                    </div>
 
-                <div class="text-end">
-                    <button type="submit" class="btn-profile-save">Simpan Alamat</button>
-                </div>
-            </form>
-        </div>
+                    <div class="text-end">
+                        <button type="submit" class="btn-profile-save">Simpan Alamat</button>
+                    </div>
+                </form>
+            </div>
+        @endif
 
         {{-- Tombol Logout di bagian bawah (style sama seperti sidebar, text button merah dengan ikon tanpa stroke) --}}
         <div class="profile-logout-wrap">

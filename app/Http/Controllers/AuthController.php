@@ -12,6 +12,7 @@ class AuthController extends Controller
 {
     public function showLogin(Request $request)
     {
+        $request->session()->forget('login_role_selection');
         $selectedRole = $request->query('role');
         return view('login.login', compact('selectedRole'));
     }
@@ -53,9 +54,14 @@ class AuthController extends Controller
                     ->withErrors(['email' => 'Akun ini terdaftar sebagai "' . $akunCocok->first()->role . '", silakan login melalui role yang sesuai.']);
             }
         } elseif ($akunCocok->count() > 1) {
-            return back()
-                ->withInput($request->only('email'))
-                ->withErrors(['email' => 'Email ini terdaftar untuk lebih dari satu role. Silakan login lewat halaman pilih role.']);
+            $request->session()->put('login_role_selection', [
+                'email'      => $email,
+                'user_ids'   => $akunCocok->pluck('id')->all(),
+                'remember'   => $remember,
+                'expires_at' => now()->addMinutes(10)->timestamp,
+            ]);
+
+            return redirect()->route('login.select-role');
         } else {
             $user = $akunCocok->first();
         }
@@ -63,7 +69,80 @@ class AuthController extends Controller
         Auth::login($user, $remember);
         $request->session()->regenerate();
 
-        return redirect()->intended($this->redirectPathForRole($user->role));
+        return redirect($this->redirectPathForRole($user->role));
+    }
+
+    public function showSelectLoginRole(Request $request)
+    {
+        $pending = $request->session()->get('login_role_selection');
+
+        if (
+            !is_array($pending) ||
+            empty($pending['user_ids']) ||
+            now()->timestamp > ($pending['expires_at'] ?? 0)
+        ) {
+            $request->session()->forget('login_role_selection');
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Sesi pemilihan role tidak ditemukan atau sudah berakhir. Silakan login kembali.']);
+        }
+
+        $accounts = User::whereIn('id', $pending['user_ids'])
+            ->orderByRaw("CASE WHEN role = 'customer' THEN 1 ELSE 2 END")
+            ->get();
+
+        if ($accounts->isEmpty()) {
+            $request->session()->forget('login_role_selection');
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Akun tidak ditemukan. Silakan login kembali.']);
+        }
+
+        if ($accounts->count() === 1) {
+            $user = $accounts->first();
+            $request->session()->forget('login_role_selection');
+            Auth::login($user, (bool) ($pending['remember'] ?? false));
+            $request->session()->regenerate();
+
+            return redirect()->intended($this->redirectPathForRole($user->role));
+        }
+
+        return view('login.select-role', [
+            'accounts' => $accounts,
+            'email'    => $pending['email'] ?? $accounts->first()->email,
+        ]);
+    }
+
+    public function completeSelectLoginRole(Request $request)
+    {
+        $pending = $request->session()->get('login_role_selection');
+
+        if (
+            !is_array($pending) ||
+            empty($pending['user_ids']) ||
+            now()->timestamp > ($pending['expires_at'] ?? 0)
+        ) {
+            $request->session()->forget('login_role_selection');
+            return redirect()->route('login')
+                ->withErrors(['email' => 'Sesi pemilihan role sudah berakhir. Silakan login kembali.']);
+        }
+
+        $validated = $request->validate([
+            'user_id' => ['required', 'integer'],
+        ]);
+
+        $selectedId = (int) $validated['user_id'];
+        $allowedIds = array_map('intval', $pending['user_ids']);
+
+        if (!in_array($selectedId, $allowedIds, true)) {
+            return back()->withErrors(['user_id' => 'Pilihan role tidak valid.']);
+        }
+
+        $user = User::findOrFail($selectedId);
+
+        $request->session()->forget('login_role_selection');
+        Auth::login($user, (bool) ($pending['remember'] ?? false));
+        $request->session()->regenerate();
+
+        return redirect($this->redirectPathForRole($user->role));
     }
 
     public function showSignupCustomer()

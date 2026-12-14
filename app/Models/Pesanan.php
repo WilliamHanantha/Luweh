@@ -35,6 +35,40 @@ class Pesanan extends Model
     }
 
     /**
+     * Hitung total berat makanan (gram) dari total_berat_makanan atau item pesanan.
+     */
+    public function resolveTotalBeratGram(): int
+    {
+        $beratGram = (int) ($this->total_berat_makanan ?? 0);
+        if ($beratGram > 0) {
+            return $beratGram;
+        }
+
+        $this->loadMissing('itemPesanans.daftarMakanan');
+        foreach ($this->itemPesanans as $item) {
+            $beratGram += (int) $item->kuantitas * (int) ($item->daftarMakanan->berat_gram ?? 250);
+        }
+
+        return $beratGram;
+    }
+
+    /**
+     * Tambahkan kontribusi food_saved (kg) ke akun customer pemilik pesanan.
+     */
+    public function addCustomerFoodSaved(float $foodSavedKg): void
+    {
+        if (!$this->user_id || $foodSavedKg <= 0) {
+            return;
+        }
+
+        $customer = User::lockForUpdate()->find($this->user_id);
+        if ($customer) {
+            $customer->food_saved = round(((float) ($customer->food_saved ?? 0)) + $foodSavedKg, 2);
+            $customer->save();
+        }
+    }
+
+    /**
      * Kembalikan stok makanan ke daftar_makanans untuk pesanan ini.
      */
     public function restoreFoodStock(): void

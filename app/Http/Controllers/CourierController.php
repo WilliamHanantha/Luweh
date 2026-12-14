@@ -112,12 +112,7 @@ $pesanan = DB::transaction(function () use ($id) {
 
         $earnedPoints = Pesanan::calculateCourierPoints((float) ($pesanan->jarak ?? 1.0));
 
-        $beratGram = (int) ($pesanan->total_berat_makanan ?? 0);
-        if ($beratGram <= 0) {
-            foreach ($pesanan->itemPesanans as $item) {
-                $beratGram += (int) $item->kuantitas * (int) ($item->daftarMakanan->berat_gram ?? 250);
-            }
-        }
+        $beratGram = $pesanan->resolveTotalBeratGram();
         $foodSavedKg = round($beratGram / 1000, 2);
 
         DB::transaction(function () use ($pesanan, $earnedPoints, $foodSavedKg, $beratGram) {
@@ -151,13 +146,9 @@ $pesanan = DB::transaction(function () use ($id) {
             }
 
             // Tambah food_saved untuk customer
-            if ($lockedPesanan->user_id) {
-                $customer = User::lockForUpdate()->find($lockedPesanan->user_id);
-                if ($customer) {
-                    $customer->food_saved = round(((float) ($customer->food_saved ?? 0)) + $foodSavedKg, 2);
-                    $customer->save();
-                }
+            $lockedPesanan->addCustomerFoodSaved($foodSavedKg);
 
+            if ($lockedPesanan->user_id) {
                 // UC08: membuat notifikasi untuk pelanggan
                 Notifikasi::firstOrCreate(
                     ['pesanan_id' => $lockedPesanan->id],

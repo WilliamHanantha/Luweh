@@ -30,6 +30,8 @@ Route::get('/signup-as', function () {
 
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+Route::get('/login/select-role', [AuthController::class, 'showSelectLoginRole'])->name('login.select-role');
+Route::post('/login/select-role', [AuthController::class, 'completeSelectLoginRole'])->name('login.select-role.post');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::prefix('signup')->group(function () {

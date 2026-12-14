@@ -54,28 +54,48 @@ class PesananController extends Controller
             ->firstOrFail();
 
         if ($pesanan->metode_pengiriman === 'Pick Up') {
-            if ($pesanan->status !== 'new') {
+            $berhasil = DB::transaction(function () use ($pesanan) {
+                $lockedPesanan = Pesanan::where('id', $pesanan->id)
+                    ->where('fnb_user_id', auth()->id())
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedPesanan->status !== 'new') {
+                    return false;
+                }
+
+                $beratGram = $lockedPesanan->resolveTotalBeratGram();
+                $foodSavedKg = round($beratGram / 1000, 2);
+
+                $lockedPesanan->update([
+                    'status'              => 'completed',
+                    'total_berat_makanan' => $lockedPesanan->total_berat_makanan ?: $beratGram,
+                ]);
+
+                // Tambah milestone food_saved untuk customer pada metode Pick-Up
+                $lockedPesanan->addCustomerFoodSaved($foodSavedKg);
+
+                // UC08: beri tahu pelanggan bahwa pesanan sudah diambil
+                if ($lockedPesanan->user_id) {
+                    Notifikasi::firstOrCreate(
+                        ['pesanan_id' => $lockedPesanan->id],
+                        [
+                            'user_id' => $lockedPesanan->user_id,
+                            'pesan' => 'Pesanan #' . $lockedPesanan->id .
+                                ' sudah diambil. Terima kasih! Jangan lupa beri penilaian untuk restoran.',
+                        ]
+                    );
+                }
+
+                return true;
+            });
+
+            if (!$berhasil) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Pesanan Pick-Up ini sudah diproses.',
                 ], 422);
             }
-
-            DB::transaction(function () use ($pesanan) {
-                $pesanan->update(['status' => 'completed']);
-
-                // UC08: beri tahu pelanggan bahwa pesanan sudah diambil
-                if ($pesanan->user_id) {
-                    Notifikasi::firstOrCreate(
-                        ['pesanan_id' => $pesanan->id],
-                        [
-                            'user_id' => $pesanan->user_id,
-                            'pesan' => 'Pesanan #' . $pesanan->id .
-                                ' sudah diambil. Terima kasih! Jangan lupa beri penilaian untuk restoran.',
-                        ]
-                    );
-                }
-            });
         } else {
             if ($pesanan->status !== 'assigned') {
                 return response()->json([

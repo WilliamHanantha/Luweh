@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Pesanan;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
@@ -9,10 +10,12 @@ class ProfileController extends Controller
     public function index()
     {
         $user = auth()->user();
+        $isCourier = in_array($user->role, ['courrier', 'courier'], true);
+        $isFnbOwner = $user->role === 'fnb-owner';
 
         $alamatDetail = match ($user->role) {
             'fnb-owner'           => $user->alamat_resto,
-            'courrier', 'courier' => $user->loc_detail,
+            'courrier', 'courier' => null,
             default               => $user->alamat,
         };
 
@@ -22,9 +25,18 @@ class ProfileController extends Controller
             default               => url('/customer-home'),
         };
 
+        $totalUlasan = $isFnbOwner
+            ? Pesanan::where('fnb_user_id', $user->id)
+                ->whereNotNull('rating_ulasan')
+                ->count()
+            : 0;
+
         return view('profile', [
             'user'         => $user,
+            'isCourier'    => $isCourier,
+            'isFnbOwner'   => $isFnbOwner,
             'alamatDetail' => $alamatDetail,
+            'totalUlasan'  => $totalUlasan,
             'homeUrl'      => $homeUrl,
         ]);
     }
@@ -48,10 +60,13 @@ class ProfileController extends Controller
     public function updateAddress(Request $request)
     {
         $user = auth()->user();
-        $maxLen = in_array($user->role, ['courrier', 'courier'], true) ? 50 : 100;
+
+        if (in_array($user->role, ['courrier', 'courier'], true)) {
+            abort(403, 'Kurir tidak memiliki pengaturan alamat.');
+        }
 
         $validated = $request->validate([
-            'detail_lokasi' => ['required', 'string', 'max:' . $maxLen],
+            'detail_lokasi' => ['required', 'string', 'max:100'],
             'latitude'      => ['nullable', 'numeric', 'between:-90,90'],
             'longitude'     => ['nullable', 'numeric', 'between:-180,180'],
         ]);
@@ -66,8 +81,6 @@ class ProfileController extends Controller
 
         if ($user->role === 'fnb-owner') {
             $data['alamat_resto'] = $validated['detail_lokasi'];
-        } elseif (in_array($user->role, ['courrier', 'courier'], true)) {
-            $data['loc_detail'] = $validated['detail_lokasi'];
         } else {
             $data['alamat'] = $validated['detail_lokasi'];
         }
