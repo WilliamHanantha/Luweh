@@ -19,11 +19,10 @@ class CourierController extends Controller
 public function foodHero()
 {
     $pesanans = Pesanan::with([
-        'fnbOwner',
-        'customer',
-        'restoran',
-        'itemPesanans.daftarMakanan'
-    ])
+    'fnbOwner',
+    'customer',
+    'itemPesanans.daftarMakanan'
+])
         ->where('status', 'new')
         ->whereNull('courier_user_id')
         ->where('metode_pengiriman', 'Delivery')
@@ -76,7 +75,7 @@ $pesanan = DB::transaction(function () use ($id) {
      */
     public function activity()
     {
-        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
+        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'itemPesanans.daftarMakanan'])
             ->where('courier_user_id', auth()->id())
             ->whereIn('status', ['assigned', 'picked up'])
             ->orderByDesc('updated_at')
@@ -169,7 +168,7 @@ public function deliverOrder(Request $request, $id)
      */
     public function history()
     {
-        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
+        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'itemPesanans.daftarMakanan'])
             ->where('courier_user_id', auth()->id())
             ->whereIn('status', ['completed', 'complete'])
             ->orderByDesc('updated_at')
