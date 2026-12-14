@@ -4,158 +4,381 @@
 @section('page-heading', 'Your Order')
 @section('back-url', url('/customer-home'))
 
+@push('styles')
+    <style>
+        .peng-wrap {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 16px 12px 32px;
+            color: #556b16;
+        }
+
+        .peng-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0 28px;
+            align-items: start;
+        }
+
+        .peng-col {
+            min-width: 0;
+        }
+
+        .peng-panel {
+            background: #fff;
+            border: 1px solid #dfe5c8;
+            border-radius: 24px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        }
+
+        .peng-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #556b16;
+            margin-bottom: 12px;
+        }
+
+        .peng-order-no {
+            font-size: 13px;
+            color: #8a9f2e;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .peng-status {
+            font-size: 26px;
+            font-weight: 800;
+            color: #4f6a12;
+            margin: 0 0 4px;
+        }
+
+        .peng-method {
+            font-size: 14px;
+            font-weight: 700;
+            color: #6b7a3a;
+            margin-bottom: 12px;
+        }
+
+        .peng-eta {
+            background: #f4f7e8;
+            border-radius: 16px;
+            padding: 12px 14px;
+        }
+
+        .peng-eta small {
+            font-size: 12px;
+            color: #6b7a3a;
+        }
+
+        .peng-eta-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #4f6a12;
+            line-height: 1.2;
+            margin: 0;
+        }
+
+        .peng-step {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .peng-step:last-child {
+            margin-bottom: 0;
+        }
+
+        .peng-dot {
+            width: 36px;
+            height: 36px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 14px;
+            background: #e9eddc;
+            color: #8a9f2e;
+        }
+
+        .peng-dot.done {
+            background: #556b16;
+            color: #fff;
+        }
+
+        .peng-step-label {
+            font-size: 15px;
+            color: #999;
+        }
+
+        .peng-step-label.done {
+            color: #556b16;
+        }
+
+        .peng-step-label.now {
+            font-weight: 800;
+            color: #4f6a12;
+        }
+
+        .peng-badge {
+            margin-left: auto;
+            background: #ffd62e;
+            color: #4f6a12;
+            font-size: 11px;
+            font-weight: 800;
+            border-radius: 20px;
+            padding: 3px 12px;
+        }
+
+        .peng-text {
+            font-size: 15px;
+            font-weight: 700;
+            color: #4f6a12;
+            margin: 0;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .peng-muted {
+            font-size: 14px;
+            color: #6b7a3a;
+            margin: 0;
+        }
+
+        .peng-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px dashed #dfe5c8;
+            font-size: 15px;
+            color: #4f6a12;
+            font-weight: 700;
+        }
+
+        .peng-item:last-of-type {
+            border-bottom: 0;
+        }
+
+        .peng-total {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1.5px dashed #c9d49a;
+            font-size: 18px;
+            font-weight: 800;
+            color: #4f6a12;
+        }
+
+        .peng-warn {
+            background: #fff6d6;
+            border: 1px solid #ffe08a;
+            border-radius: 16px;
+            padding: 12px 14px;
+            color: #8a5a00;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .peng-warn strong {
+            display: block;
+            margin-bottom: 4px;
+            font-weight: 800;
+        }
+
+        .peng-btn-wrap {
+            margin-top: 4px;
+        }
+
+        .peng-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            text-decoration: none;
+            background: #ffd62e;
+            color: #4f6a12;
+            border: 0;
+            border-radius: 30px;
+            padding: 14px 0;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .2);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+        .peng-btn:hover {
+            color: #4f6a12;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .25);
+        }
+
+        .peng-btn.small {
+            display: inline-block;
+            width: auto;
+            padding: 8px 24px;
+            font-size: 14px;
+        }
+
+        /* Tablet dan desktop: dua kolom, mengisi lebar layar */
+        @media (min-width: 992px) {
+            .peng-wrap {
+                padding: 24px 40px 40px;
+            }
+
+            .peng-grid {
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            }
+
+            .peng-panel {
+                padding: 22px 28px;
+            }
+
+            .peng-status {
+                font-size: 30px;
+            }
+
+            .peng-btn-wrap {
+                max-width: none;
+                margin: 8px 0 0;
+            }
+        }
+    </style>
+@endpush
+
 @section('content')
 
-<div class="container py-3" style="max-width: 850px; color: #556b16;">
+    <div class="peng-wrap">
 
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
-        <p class="text-muted mb-1">
-            Order #{{ $pesanan->id }}
-        </p>
+        {{-- Status: selebar penuh --}}
+        <div class="peng-panel">
+            <p class="peng-order-no">Order #{{ $pesanan->id }}</p>
+            <h3 class="peng-status">{{ $statusLabel }}</h3>
+            <p class="peng-method">{{ $isDelivery ? 'Delivery' : 'Pick-Up' }}</p>
 
-        <h3 class="fw-bold">{{ $statusLabel }}</h3>
-
-
-        @if ($pesanan->status === 'cancelled')
-            <div class="alert alert-warning mt-3">
-                <strong>Pesanan Dibatalkan</strong>
-                <p class="mb-2">
-                    Mohon maaf, kurir tidak ditemukan dalam waktu
-                    15 menit sehingga pesanan dibatalkan.
-                </p>
-
-                <a href="{{ url('/customer-home') }}"
-                class="btn text-white rounded-pill"
-                style="background: #556b16;">
-                    Pesan Kembali
-                </a>
-            </div>
-        @endif
-
-        <p class="mb-2">
-            {{ $isDelivery ? 'Delivery' : 'Pick-Up' }}
-        </p>
-
-        @if (!in_array($pesanan->status, ['completed', 'complete', 'cancelled']))
-            <div class="p-3 rounded-3" style="background: #f4f7e8;">
-                <small>Estimasi awal</small>
-                <h4 class="fw-bold mb-0">
-                    ± {{ $estimasiMenit }} menit
-                </h4>
-            </div>
-        @endif
-    </div>
-
-
-@if ($isDelivery && $pesanan->status !== 'cancelled')
-    @php
-        $steps = [
-            'Pesanan Dibuat',
-            'Kurir Ditemukan',
-            'Dalam Pengiriman',
-            'Pesanan Sampai'
-        ];
-
-        $currentStep = match ($pesanan->status) {
-            'new' => 0,
-            'assigned' => 1,
-            'picked up' => 2,
-            'completed', 'complete' => 3,
-            default => -1
-        };
-    @endphp
-
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
-        <h5 class="fw-bold mb-4" style="color: #556b16;">
-            Delivery Progress
-        </h5>
-
-        @foreach ($steps as $index => $step)
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="rounded-circle d-flex align-items-center
-                            justify-content-center flex-shrink-0"
-                     style="width: 36px; height: 36px;
-                            background: {{ $index <= $currentStep ? '#556b16' : '#e9eddc' }};
-                            color: {{ $index <= $currentStep ? '#ffffff' : '#8a9f2e' }};">
-
-                    {{ $index <= $currentStep ? '✓' : $index + 1 }}
-
+            @if ($pesanan->status === 'cancelled')
+                <div class="peng-warn">
+                    <strong>Pesanan Dibatalkan</strong>
+                    <p style="margin: 0 0 12px;">
+                        Mohon maaf, kurir tidak ditemukan dalam waktu 15 menit sehingga pesanan dibatalkan.
+                    </p>
+                    <a href="{{ url('/customer-home') }}" class="peng-btn small">Pesan Kembali</a>
                 </div>
+            @endif
 
-                <span style="color: {{ $index <= $currentStep ? '#556b16' : '#999999' }};
-                             font-weight: {{ $index === $currentStep ? 'bold' : 'normal' }};">
-                    {{ $step }}
-                </span>
-
-                @if ($index === $currentStep)
-                    <span class="badge rounded-pill ms-auto"
-                          style="background: #8a9f2e;">
-                        Current
-                    </span>
-                @endif
-            </div>
-        @endforeach
-    </div>
-@endif
-
-
-    @if ($isDelivery)
-        <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
-            <h5 class="fw-bold">Your Food Hero</h5>
-
-            @if ($kurir)
-                <p class="mb-0">
-                    {{ $kurir->username ?? $kurir->name }}
-                </p>
-            @else
-                <p class="mb-0">
-                    Kurir belum tersedia.
-                </p>
+            @if (!in_array($pesanan->status, ['completed', 'complete', 'cancelled']))
+                <div class="peng-eta">
+                    <small>Estimasi awal</small>
+                    <p class="peng-eta-value">± {{ $estimasiMenit }} menit</p>
+                </div>
             @endif
         </div>
-    @endif
 
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
-        <h5 class="fw-bold">
-            {{ $isDelivery ? 'Delivery Address' : 'Pick-Up Location' }}
-        </h5>
+        <div class="peng-grid">
 
-        <p class="mb-0">
-            {{ $isDelivery
-    ? ($pesanan->alamat_pengiriman ?? '-')
-    : ($pesanan->fnbOwner?->alamat_resto ?? '-') }}
-        </p>
-    </div>
+            {{-- Kolom kiri: progress, kurir --}}
+            <div class="peng-col">
 
-    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
-        <h5 class="fw-bold">Order Details</h5>
+                @if ($isDelivery && $pesanan->status !== 'cancelled')
+                    @php
+                        $steps = ['Pesanan Dibuat', 'Kurir Ditemukan', 'Dalam Pengiriman', 'Pesanan Sampai'];
 
-        <p>{{ $pesanan->fnbOwner?->nama_resto ?? 'Restoran' }}</p>
+                        $currentStep = match ($pesanan->status) {
+                            'new' => 0,
+                            'assigned' => 1,
+                            'picked up' => 2,
+                            'completed', 'complete' => 3,
+                            default => -1,
+                        };
+                    @endphp
 
-        @foreach ($pesanan->itemPesanans as $item)
-            <div class="d-flex justify-content-between py-2 border-bottom">
-                <span>
-                    {{ $item->daftarMakanan?->nama_makanan ?? 'Makanan' }}
-                </span>
-                <span>{{ $item->kuantitas }}x</span>
+                    <div class="peng-panel">
+                        <div class="peng-title">Delivery Progress</div>
+
+                        @foreach ($steps as $index => $step)
+                            <div class="peng-step">
+                                <div class="peng-dot {{ $index <= $currentStep ? 'done' : '' }}">
+                                    {{ $index <= $currentStep ? '✓' : $index + 1 }}
+                                </div>
+
+                                <span
+                                    class="peng-step-label {{ $index <= $currentStep ? 'done' : '' }} {{ $index === $currentStep ? 'now' : '' }}">
+                                    {{ $step }}
+                                </span>
+
+                                @if ($index === $currentStep)
+                                    <span class="peng-badge">Current</span>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                @if ($isDelivery)
+                    <div class="peng-panel">
+                        <div class="peng-title">Your Food Hero</div>
+
+                        @if ($kurir)
+                            <p class="peng-text">{{ $kurir->username ?? $kurir->name }}</p>
+                        @else
+                            <p class="peng-muted">Kurir belum tersedia.</p>
+                        @endif
+                    </div>
+                @endif
+
             </div>
-        @endforeach
 
-        <div class="d-flex justify-content-between mt-3 fw-bold">
-            <span>Total</span>
-            <span>
-                Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}
-            </span>
+            {{-- Kolom kanan: alamat dan detail pesanan --}}
+            <div class="peng-col">
+
+                <div class="peng-panel">
+                    <div class="peng-title">
+                        {{ $isDelivery ? 'Delivery Address' : 'Pick-Up Location' }}
+                    </div>
+
+                    <p class="peng-text">
+                        {{ $isDelivery ? $pesanan->alamat_pengiriman ?? '-' : $pesanan->fnbOwner?->alamat_resto ?? '-' }}
+                    </p>
+                </div>
+
+                <div class="peng-panel">
+                    <div class="peng-title">Order Details</div>
+
+                    <p class="peng-muted" style="margin-bottom: 6px;">
+                        {{ $pesanan->fnbOwner?->nama_resto ?? 'Restoran' }}
+                    </p>
+
+                    @foreach ($pesanan->itemPesanans as $item)
+                        <div class="peng-item">
+                            <span>{{ $item->daftarMakanan?->nama_makanan ?? 'Makanan' }}</span>
+                            <span>{{ $item->kuantitas }}x</span>
+                        </div>
+                    @endforeach
+
+                    <div class="peng-total">
+                        <span>Total</span>
+                        <span>Rp {{ number_format($pesanan->total_harga, 0, ',', '.') }}</span>
+                    </div>
+                </div>
+
+            </div>
         </div>
+
+        <div class="peng-btn-wrap">
+            <a href="{{ route('customer.pengiriman', $pesanan->id) }}" class="peng-btn">
+                Refresh Status
+            </a>
+        </div>
+
     </div>
-
-    <a href="{{ route('customer.pengiriman', $pesanan->id) }}"
-       class="btn text-white rounded-pill w-100 py-3 fw-bold"
-       style="background: #556b16;">
-        Refresh Status
-    </a>
-
-</div>
 
 @endsection
 
@@ -163,7 +386,7 @@
 @push('scripts')
     @if (!in_array($pesanan->status, ['completed', 'complete', 'cancelled']))
         <script>
-            setTimeout(function () {
+            setTimeout(function() {
                 window.location.reload();
             }, 10000);
         </script>
