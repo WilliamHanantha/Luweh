@@ -80,7 +80,7 @@
                        class="form-input-underline"
                        placeholder="Ex: 250"
                        min="1"
-                       value="{{ old('berat_gram', 250) }}"
+                       value="{{ old('berat_gram') }}"
                        required
                        autocomplete="off">
             </div>

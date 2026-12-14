@@ -23,7 +23,7 @@ class DaftarMakananController extends Controller
         $validatedData = $request->validate([
             'nama_makanan' => 'required|string|max:255',
             'deskripsi'    => 'required|string',
-            'berat_gram'   => 'nullable|integer|min:1',
+            'berat_gram'   => 'required|integer|min:1',
             'harga'        => 'required|numeric',
             'stok'         => 'nullable|integer',
             'status'       => 'nullable|boolean',
@@ -96,7 +96,7 @@ class DaftarMakananController extends Controller
         $validatedData = $request->validate([
             'nama_makanan' => 'required|string|max:255',
             'deskripsi'    => 'required|string',
-            'berat_gram'   => 'nullable|integer|min:1',
+            'berat_gram'   => 'required|integer|min:1',
             'harga'        => 'required|numeric',
             'image'        => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ]);
