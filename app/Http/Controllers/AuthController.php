@@ -93,7 +93,6 @@ class AuthController extends Controller
             'alamat_resto' => null,
             'rating'       => null,
             'gambar'       => null,
-            'vehicle_type' => null,
         ]);
 
         Auth::login($user);
@@ -133,7 +132,6 @@ class AuthController extends Controller
             'rating'             => 0.0,
             'gambar'             => null,
             'alamat'             => null,
-            'vehicle_type'       => null,
         ]);
 
         Auth::login($user);
@@ -147,7 +145,6 @@ class AuthController extends Controller
         $validated = $request->validate([
             'username'      => ['required', 'string', 'max:50', 'unique:users,username'],
             'email'         => ['required', 'email', 'max:50', 'unique:users,email'],
-            'vehicle_type'  => ['required', 'string', 'in:Motor,Mobil'],
             'no_telepon'    => ['nullable', 'string', 'max:50'],
             'password'      => ['required', 'string', 'min:6', 'confirmed'],
         ]);
@@ -159,7 +156,6 @@ class AuthController extends Controller
             'no_telepon'   => $validated['no_telepon'] ?? null,
             'password'     => Hash::make($validated['password']),
             'role'         => 'courrier',
-            'vehicle_type' => $validated['vehicle_type'],
             'point'        => 0,
             'food_saved'   => 0,
             'nama_resto'   => null,

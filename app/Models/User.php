@@ -32,7 +32,6 @@ class User extends Authenticatable
         'gambar',
         'alamat',
         'loc_detail',
-        'vehicle_type',
         'jarak',
         'latitude',
         'longitude',

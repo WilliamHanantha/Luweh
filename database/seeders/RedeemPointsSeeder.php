@@ -20,7 +20,6 @@ class RedeemPointsSeeder extends Seeder
                 'username' => 'demo_courier',
                 'password' => Hash::make('password'),
                 'role' => 'courier',
-                'vehicle_type' => 'Motor',
             ]
         );
 
