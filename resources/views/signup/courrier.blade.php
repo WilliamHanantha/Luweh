@@ -84,13 +84,14 @@
                 {{-- Vehicle Type --}}
                 <div class="auth-field-group">
                     <label class="auth-field-label" for="vehicle_type">Vehicle Type</label>
-                    <input type="text"
-                           id="vehicle_type"
-                           name="vehicle_type"
-                           class="auth-input"
-                           placeholder="Vehicle Type"
-                           value="{{ old('vehicle_type') }}"
-                           required>
+                    <select id="vehicle_type"
+                            name="vehicle_type"
+                            class="auth-input"
+                            required>
+                        <option value="" disabled {{ old('vehicle_type') ? '' : 'selected' }} hidden>Vehicle Type</option>
+                        <option value="Motor" {{ old('vehicle_type') === 'Motor' ? 'selected' : '' }}>Motor</option>
+                        <option value="Mobil" {{ old('vehicle_type') === 'Mobil' ? 'selected' : '' }}>Mobil</option>
+                    </select>
                 </div>
 
                 {{-- Password --}}
