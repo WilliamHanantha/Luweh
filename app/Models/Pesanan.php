@@ -20,6 +20,7 @@ class Pesanan extends Model
         'nama_penerima',
         'ongkir',
         'total_harga',
+        'rating_ulasan',
     ];
 
     /**

@@ -100,10 +100,13 @@
     let _pickupPesananId   = null;
     let _pickupCard        = null;
 
-    function showPickupConfirm(pesananId, orderLabel) {
+    function showPickupConfirm(pesananId, orderLabel, isPickUp = false) {
         _pickupPesananId = pesananId;
         _pickupCard      = document.getElementById('order-card-' + pesananId);
         document.getElementById('pickup-order-label').textContent = 'Order #' + orderLabel;
+        document.getElementById('pickup-desc-text').textContent   = isPickUp
+            ? 'sudah benar-benar diambil oleh customer?'
+            : 'sudah benar-benar diambil oleh kurir?';
         document.getElementById('pickup-modal').style.display = 'flex';
     }
 
@@ -186,3 +189,4 @@
 </script>
 
 @endsection
+

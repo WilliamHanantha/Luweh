@@ -13,6 +13,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestoranController;
 use App\Http\Controllers\PengirimanController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\UlasanController;
 
 /*
 |--------------------------------------------------------------------------
