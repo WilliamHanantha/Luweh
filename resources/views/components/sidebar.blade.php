@@ -33,6 +33,10 @@
                 <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
                     Milestone
                 </a>
+
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
             @elseif ($isCustomer)
                 <a href="{{ url('/customer-home') }}" class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
                     Home
@@ -41,6 +45,10 @@
                 {{-- UC06: statistik kontribusi pelanggan --}}
                 <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
                     Milestone
+                </a>
+
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
                 </a>
             @else
                 <a href="{{ url('/fnb-owner') }}" class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
@@ -51,7 +59,7 @@
                     Order
                 </a>
 
-                <a href="{{ url('/profile') }}" class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
                     Profile
                 </a>
             @endif

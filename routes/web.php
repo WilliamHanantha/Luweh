@@ -9,6 +9,7 @@ use App\Http\Controllers\MilestoneController;
 use App\Http\Controllers\OrderNowController;
 use App\Http\Controllers\PenukaranPoinController;
 use App\Http\Controllers\PesananController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestoranController;
 
 /*
@@ -77,6 +78,17 @@ Route::middleware(['auth', 'role:customer,courrier,courier'])->group(function ()
 
     // UC 07 - Unduh sertifikat kontribusi
     Route::post('/milestone/download', [MilestoneController::class, 'downloadCertificate'])->name('milestone.download');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Profile Routes (Semua Role: customer, fnb-owner, courrier/courier)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth'])->group(function () {
+    Route::get('/profile', [ProfileController::class, 'index'])->name('profile');
+    Route::put('/profile/name', [ProfileController::class, 'updateName'])->name('profile.update-name');
+    Route::put('/profile/address', [ProfileController::class, 'updateAddress'])->name('profile.update-address');
 });
 
 /*

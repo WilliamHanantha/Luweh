@@ -136,8 +136,14 @@
                     <form action="{{ route('order.update-address') }}" method="POST" id="editAddressForm"
                           class="mt-3 {{ $alamatKosong ? '' : 'd-none' }}">
                         @csrf
+                        <x-map-picker
+                            label="Pin Lokasi Pengiriman"
+                            :lat="$customer->latitude ?? -7.2575"
+                            :lng="$customer->longitude ?? 112.7521" />
+
                         <div class="mb-2">
-                            <input type="text" name="alamat" class="form-control rounded-3 addr-input"
+                            <label class="auth-field-label" for="yourOrderAlamatInput">Lokasi Detail</label>
+                            <input type="text" id="yourOrderAlamatInput" name="alamat" class="form-control rounded-3 addr-input"
                                    value="{{ old('alamat', $customer->alamat ?? '') }}"
                                    placeholder="Masukkan alamat lengkap" maxlength="100" required>
                         </div>
@@ -168,8 +174,8 @@
                         <div class="eta-value">± {{ $estimasiMenit }} menit</div>
                         <div class="eta-label">
                             {{ $isDelivery ? 'Estimasi makanan sampai' : 'Estimasi makanan siap diambil' }}
-                            @if ($isDelivery && $fnbOwner?->jarak !== null)
-                                &middot; {{ number_format($fnbOwner->jarak, 1) }} km
+                            @if ($isDelivery && $calculatedDistance !== null)
+                                &middot; {{ number_format($calculatedDistance, 1) }} km
                             @endif
                         </div>
                     </div>

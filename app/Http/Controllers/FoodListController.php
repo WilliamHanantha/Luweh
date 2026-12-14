@@ -24,6 +24,9 @@ class FoodListController extends Controller
             $keranjangQty = $cart['items'] ?? [];
         }
 
+        $customer = auth()->user();
+        $restoran->calculated_distance = $customer ? $customer->distanceKmTo($restoran) : null;
+
         return view('customer.food-list', [
             'restoran'     => $restoran,
             'makanans'     => $makanans,

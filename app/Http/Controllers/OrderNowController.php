@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\DB;
 
 class OrderNowController extends Controller
 {
-    // Delivery hanya untuk restoran yang jaraknya paling jauh 5 km (kasihan kurir)
-    private const BATAS_DELIVERY_KM = 5;
+    // Delivery hanya untuk restoran yang jaraknya paling jauh 10 km (kasihan kurir)
+    private const BATAS_DELIVERY_KM = 10;
 
     // Waktu restoran mengemas makanan surplus yang sudah jadi (menit)
     private const MENIT_PERSIAPAN = 10;
@@ -53,8 +53,8 @@ class OrderNowController extends Controller
 
             if ($items->isNotEmpty()) {
                 $grup = $items
-                    ->groupBy(fn ($item) => $item->daftarMakanan->penjual_id ?? $fnbUserId)
-                    ->map(fn ($groupItems, $ownerId) => [
+                    ->groupBy(fn($item) => $item->daftarMakanan->penjual_id ?? $fnbUserId)
+                    ->map(fn($groupItems, $ownerId) => [
                         'nama'  => $namaResto[$ownerId] ?? 'Restaurant',
                         'items' => $groupItems,
                     ]);
@@ -116,16 +116,24 @@ class OrderNowController extends Controller
         return redirect('/order-now');
     }
 
-    // UC03: pelanggan memperbarui alamat (dari Order Now maupun Your Order)
+    // UC03: pelanggan memperbarui alamat & koordinat peta (dari Order Now maupun Your Order)
     public function updateAddress(Request $request)
     {
-        $request->validate([
-            'alamat' => ['required', 'string', 'max:100'],
+        $validated = $request->validate([
+            'alamat'    => ['required', 'string', 'max:100'],
+            'latitude'  => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
         ]);
 
-        auth()->user()->update([
-            'alamat' => $request->alamat,
-        ]);
+        $data = ['alamat' => $validated['alamat']];
+        if (array_key_exists('latitude', $validated) && $validated['latitude'] !== null) {
+            $data['latitude'] = $validated['latitude'];
+        }
+        if (array_key_exists('longitude', $validated) && $validated['longitude'] !== null) {
+            $data['longitude'] = $validated['longitude'];
+        }
+
+        auth()->user()->update($data);
 
         // Kembali ke halaman asal (Order Now atau Your Order)
         return back()->with('success', 'Alamat berhasil diperbarui!');
@@ -137,6 +145,22 @@ class OrderNowController extends Controller
         if ($request->isMethod('post')) {
             $method = $request->input('metode_pengiriman', 'Delivery');
             session(['order_method' => in_array($method, ['Pick Up', 'Delivery'], true) ? $method : 'Delivery']);
+
+            // Sinkronkan kuantitas lokal terbaru dari halaman Order Now jika dikirim
+            if ($request->has('items') && is_array($request->input('items'))) {
+                $cart = session('order_cart', []);
+                $updatedItems = [];
+                foreach ($request->input('items') as $makananId => $qty) {
+                    $q = (int) $qty;
+                    if ($q > 0) {
+                        $updatedItems[(int) $makananId] = $q;
+                    }
+                }
+                if (!empty($updatedItems)) {
+                    $cart['items'] = $updatedItems;
+                    session(['order_cart' => $cart]);
+                }
+            }
         }
 
         $cart = session('order_cart', []);
@@ -157,16 +181,19 @@ class OrderNowController extends Controller
         }
 
         [$items, $price] = $this->rincianKeranjang($cartItems);
+        $customer = auth()->user();
+        $calculatedDistance = ($customer && $fnbOwner) ? $customer->distanceKmTo($fnbOwner) : null;
 
         return view('customer.your-order', [
-            'method'        => $method,
-            'fnbOwner'      => $fnbOwner,
-            'customer'      => auth()->user(),
-            'items'         => $items,
-            'price'         => $price,
+            'method'             => $method,
+            'fnbOwner'           => $fnbOwner,
+            'customer'           => $customer,
+            'items'              => $items,
+            'price'              => $price,
             // LUWEH tanpa ongkir: kurir (Food Hero) mendapat poin, bukan ongkos kirim
-            'totalPrice'    => $price,
-            'estimasiMenit' => $this->estimasiMenit($method, $fnbOwner),
+            'totalPrice'         => $price,
+            'estimasiMenit'      => $this->estimasiMenit($method, $fnbOwner),
+            'calculatedDistance' => $calculatedDistance,
         ]);
     }
 
@@ -185,7 +212,7 @@ class OrderNowController extends Controller
         $fnbOwner = User::find($fnbUserId);
         $customer = auth()->user();
 
-        // Dicek lagi di server agar aturan 5 km tidak bisa diakali
+        // Dicek lagi di server agar aturan 10 km tidak bisa diakali
         if ($method === 'Delivery' && !$this->bolehDelivery($fnbOwner)) {
             session()->forget('order_method');
             return redirect('/order-now')->with('pesan', $this->pesanTerlaluJauh());
@@ -263,7 +290,7 @@ class OrderNowController extends Controller
         return redirect('/customer-home')->with('success', 'Pesanan berhasil dibuat!');
     }
 
-    // Delivery boleh jika jarak restoran <= 5 km. Jarak kosong = belum diketahui, tetap diizinkan.
+    // Delivery boleh jika jarak restoran <= 10 km. Jarak kosong = belum diketahui, tetap diizinkan.
     private function bolehDelivery(?User $fnbOwner): bool
     {
         if ($fnbOwner === null) {
@@ -294,11 +321,15 @@ class OrderNowController extends Controller
             return self::MENIT_PERSIAPAN;
         }
 
-        if ($fnbOwner === null || $fnbOwner->jarak === null) {
+        $customer = auth()->user();
+        $dist = ($customer ? $customer->distanceKmTo($fnbOwner) : null)
+            ?? ($fnbOwner && $fnbOwner->jarak !== null ? (float) $fnbOwner->jarak : null);
+
+        if ($dist === null) {
             return 30; // jarak belum diketahui: pakai perkiraan umum
         }
 
-        $menit = self::MENIT_PERSIAPAN + (float) $fnbOwner->jarak * self::MENIT_PER_KM;
+        $menit = self::MENIT_PERSIAPAN + $dist * self::MENIT_PER_KM;
 
         // Bulatkan ke kelipatan 5 terdekat (misalnya 19 -> 20, 17 -> 15)
         $menit = (int) (round($menit / 5) * 5);

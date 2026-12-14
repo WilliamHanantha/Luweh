@@ -82,6 +82,9 @@
                            required>
                 </div>
 
+                {{-- Map Location Picker --}}
+                <x-map-picker label="Pin FnB Location on Map" />
+
                 {{-- Location Detail --}}
                 <div class="auth-field-group">
                     <label class="auth-field-label" for="alamat_resto">Location Detail</label>
@@ -93,9 +96,6 @@
                            value="{{ old('alamat_resto') }}"
                            required>
                 </div>
-
-                {{-- Map Location Picker --}}
-                <x-map-picker label="Pin FnB Location on Map" />
 
                 {{-- Telephone Number --}}
                 <div class="auth-field-group">

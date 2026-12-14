@@ -83,11 +83,8 @@
             <div class="resto-body d-flex justify-content-between align-items-center">
                 <div>
                     <div class="resto-name">{{ $resto->nama_resto }}</div>
-                    @php
-                        $displayDist = $resto->calculated_distance ?? $resto->jarak;
-                    @endphp
                     <div class="resto-dist">
-                        {{ $displayDist !== null ? number_format($displayDist, 1) . ' km' : 'Jarak belum tersedia' }}
+                        {{ $resto->calculated_distance !== null ? number_format($resto->calculated_distance, 1) . ' km' : 'Jarak belum tersedia' }}
                         &middot; {{ $resto->alamat_resto }}
                     </div>
                 </div>

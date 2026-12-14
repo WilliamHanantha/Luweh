@@ -70,6 +70,9 @@
                            required>
                 </div>
 
+                {{-- Map Location Picker --}}
+                <x-map-picker label="Pin Your Location on Map" />
+
                 {{-- Address --}}
                 <div class="auth-field-group">
                     <label class="auth-field-label" for="alamat">Address</label>
@@ -81,9 +84,6 @@
                            value="{{ old('alamat') }}"
                            required>
                 </div>
-
-                {{-- Map Location Picker --}}
-                <x-map-picker label="Pin Your Location on Map" />
 
                 {{-- Telephone Number --}}
                 <div class="auth-field-group">

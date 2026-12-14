@@ -62,6 +62,16 @@
             updateCoords(e.latlng.lat, e.latlng.lng);
         });
 
+        // Pastikan map me-render ulang jika berada di dalam container yang awalnya d-none
+        const mapEl = document.getElementById('luwehMapPicker');
+        if (window.ResizeObserver && mapEl) {
+            new ResizeObserver(() => {
+                if (mapEl.offsetWidth > 0 && mapEl.offsetHeight > 0) {
+                    map.invalidateSize();
+                }
+            }).observe(mapEl);
+        }
+
         if (btnLocate && navigator.geolocation) {
             btnLocate.addEventListener('click', function () {
                 btnLocate.disabled = true;

@@ -21,14 +21,14 @@ class Pesanan extends Model
     ];
 
     /**
-     * Hitung poin courier berdasarkan jarak (km):
+     * Hitung poin courier berdasarkan jarak bulat (angka desimal dibuang sebelum dihitung):
      * Minimal 5 poin untuk <= 1 km, lalu +2.5 poin per km berikutnya.
-     * Contoh: 4 km = 5 + 2.5 * 3 = 12.5 poin.
+     * Contoh: 4.9 km -> 4 km -> 5 + 2.5 * 3 = 12.5 poin.
      */
     public static function calculateCourierPoints(float $jarakKm): float
     {
-        $jarak = max(1.0, $jarakKm);
-        return round(5.0 + (($jarak - 1.0) * 2.5), 1);
+        $jarakBulat = max(1, (int) floor($jarakKm));
+        return round(5.0 + (($jarakBulat - 1) * 2.5), 1);
     }
 
     public function restoran()
