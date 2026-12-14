@@ -29,12 +29,10 @@ class PengirimanController extends Controller
                 max(15, (int) round((10 + $jarak * 6) / 5) * 5));
 
         $statusLabel = match ($pesanan->status) {
-            'new' => $isDelivery
-                ? 'Mencari Kurir'
-                : 'Pesanan Diterima',
+            'new' => $isDelivery ? 'Mencari Kurir' : 'Menunggu Diambil',
             'assigned' => 'Kurir Ditemukan',
             'picked up' => 'Dalam Pengiriman',
-            'completed', 'complete' => 'Pesanan Sampai',
+            'completed', 'complete' => $isDelivery ? 'Pesanan Sampai' : 'Pesanan Diambil',
             'cancelled' => 'Pesanan Dibatalkan',
             default => 'Status: ' . $pesanan->status,
         };
