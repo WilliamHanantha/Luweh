@@ -1,7 +1,7 @@
 <div class="offcanvas offcanvas-end luweh-sidebar" tabindex="-1" id="sidebar">
 
     <div class="offcanvas-header">
-        <img src="{{ asset('assets/images/logo.svg') }}" alt="Logo LUWEH" style="height: 36px;">
+        <img src="{{ asset('assets/images/logo.png') }}" alt="Logo LUWEH" style="height: 36px; width: auto;">
 
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
@@ -38,9 +38,6 @@
                     Profile
                 </a>
             @elseif ($isCustomer)
-                <a href="{{ url('/customer-home') }}" class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
-                    Home
-                </a>
 
                 {{-- UC06: statistik kontribusi pelanggan --}}
                 <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">

@@ -4,7 +4,7 @@
 
 @section('page-subtitle', 'Hasil pencarian "' . $keyword . '"')
 
-@section('page-heading', 'Food List')
+@section('page-heading', 'Search Result')
 
 @section('back-url', url('/customer-home'))
 
@@ -41,6 +41,9 @@
         @media (min-width: 768px) {
             .result-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
         }
+
+        /* Judul bagian hasil: Restoran dan Makanan */
+        .section-title { color: #556b16; font-weight: 800; font-size: 18px; margin: 4px 0 12px; }
     </style>
 @endpush
 

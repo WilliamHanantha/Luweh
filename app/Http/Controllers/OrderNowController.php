@@ -282,12 +282,14 @@ class OrderNowController extends Controller
                 'total_berat_makanan' => $totalBeratGram,
                 'total_harga'         => $price,
             ]);
-        });
+
+            return $pesanan;
+            });
 
         // Bersihkan cart lokal setelah order dikonfirmasi
         session()->forget(['order_cart', 'order_method']);
 
-        return redirect('/customer-home')->with('success', 'Pesanan berhasil dibuat!');
+        return redirect()->route('customer.pengiriman', $pesanan->id)->with('success', 'Pesanan berhasil dibuat!');
     }
 
     // Delivery boleh jika jarak restoran <= 10 km. Jarak kosong = belum diketahui, tetap diizinkan.
