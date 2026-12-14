@@ -33,27 +33,20 @@
                 <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
                     Milestone
                 </a>
+
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
             @elseif ($isCustomer)
 
-            @elseif ($isCustomer)
+                {{-- UC06: statistik kontribusi pelanggan --}}
+                <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                    Milestone
+                </a>
 
-            <a href="{{ url('/customer-home') }}"
-            class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
-                Home
-            </a>
-
-            {{-- UC05 & UC08: Aktivitas dan notifikasi pelanggan --}}
-            <a href="{{ route('customer.activity') }}"
-            class="luweh-sidebar-link {{ request()->routeIs('customer.activity', 'customer.pengiriman') ? 'active' : '' }}">
-                Activity
-            </a>
-
-            {{-- UC06: statistik kontribusi pelanggan --}}
-            <a href="{{ route('milestone') }}"
-            class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
-                Milestone
-            </a>
-
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
             @else
                 <a href="{{ url('/fnb-owner') }}" class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
                     Your Menu
@@ -63,7 +56,7 @@
                     Order
                 </a>
 
-                <a href="{{ url('/profile') }}" class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
                     Profile
                 </a>
             @endif

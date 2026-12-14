@@ -31,8 +31,11 @@ class PenukaranPoinController extends Controller
 
         $kontribusi = Kontribusi::firstOrCreate(
             ['user_id' => $courier->id],
-            ['total_point' => 0]
+            ['total_point' => (int) round((float) ($courier->point ?? 0))]
         );
+        if ($courier->point !== null) {
+            $kontribusi->total_point = (int) round((float) $courier->point);
+        }
 
         $produkMitras = ProdukMitra::with('restoran')
             ->where('status', true)
@@ -55,8 +58,11 @@ class PenukaranPoinController extends Controller
 
         $kontribusi = Kontribusi::firstOrCreate(
             ['user_id' => $courier->id],
-            ['total_point' => 0]
+            ['total_point' => (int) round((float) ($courier->point ?? 0))]
         );
+        if ($courier->point !== null) {
+            $kontribusi->total_point = (int) round((float) $courier->point);
+        }
 
         $produkMitra = ProdukMitra::with('restoran')
             ->findOrFail($id);
@@ -121,8 +127,14 @@ class PenukaranPoinController extends Controller
 
             $pointsUsed = $produkMitra->poin_dibutuhkan;
 
-            // Deduct contribution points.
-            $kontribusi->total_point -= $pointsUsed;
+            // Deduct contribution points from both users.point and kontribusis.
+            $lockedCourier = User::lockForUpdate()->find($courier->id);
+            if ($lockedCourier) {
+                $lockedCourier->point = max(0, round(((float) ($lockedCourier->point ?? $kontribusi->total_point)) - $pointsUsed, 1));
+                $lockedCourier->save();
+            }
+
+            $kontribusi->total_point = max(0, $kontribusi->total_point - $pointsUsed);
             $kontribusi->save();
 
             // Reduce product stock.

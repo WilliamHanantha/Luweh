@@ -82,6 +82,9 @@
                            required>
                 </div>
 
+                {{-- Map Location Picker --}}
+                <x-map-picker label="Pin FnB Location on Map" />
+
                 {{-- Location Detail --}}
                 <div class="auth-field-group">
                     <label class="auth-field-label" for="alamat_resto">Location Detail</label>
@@ -125,6 +128,19 @@
                            class="auth-input"
                            placeholder="Confirm Password"
                            required>
+                </div>
+
+                {{-- Persetujuan Tukar Poin Courier --}}
+                <div class="auth-field-group mt-3">
+                    <label class="d-flex align-items-start gap-2" style="font-size: 12.5px; color: #4d6812; font-weight: 600; cursor: pointer;">
+                        <input type="checkbox"
+                               name="setuju_tukar_point"
+                               value="1"
+                               class="auth-remember-checkbox mt-1 flex-shrink-0"
+                               {{ old('setuju_tukar_point') ? 'checked' : '' }}
+                               required>
+                        <span>Saya menyetujui bahwa seluruh makanan dari resto ini dapat ditukarkan dengan poin milik Volunteer Courier.</span>
+                    </label>
                 </div>
             </div>
 
