@@ -39,6 +39,9 @@
                     Milestone
                 </a>
 
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
             @elseif ($isCustomer)
 
                 <a href="{{ url('/customer-home') }}"
@@ -58,6 +61,9 @@
                     Milestone
                 </a>
 
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
+                    Profile
+                </a>
             @else
 
                 <a href="{{ url('/fnb-owner') }}"
@@ -70,8 +76,7 @@
                     Order
                 </a>
 
-                <a href="{{ url('/profile') }}"
-                    class="luweh-sidebar-link {{ request()->is('profile') ? 'active' : '' }}">
+                <a href="{{ route('profile') }}" class="luweh-sidebar-link {{ request()->routeIs('profile') ? 'active' : '' }}">
                     Profile
                 </a>
 

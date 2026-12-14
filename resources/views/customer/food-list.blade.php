@@ -262,7 +262,7 @@
         <div>
             <h3 class="resto-info-name">{{ $restoran->nama_resto }}</h3>
             <div class="resto-info-meta">
-                {{ $restoran->jarak !== null ? number_format($restoran->jarak, 1) . ' km' : 'Jarak belum tersedia' }}
+                {{ $restoran->calculated_distance !== null ? number_format($restoran->calculated_distance, 1) . ' km' : 'Jarak belum tersedia' }}
                 &middot; {{ $restoran->alamat_resto }}
             </div>
         </div>

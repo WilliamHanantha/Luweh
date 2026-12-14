@@ -538,7 +538,10 @@
                                     $makanan = $item->daftarMakanan;
                                     $diBatasStok = $item->kuantitas >= (int) $makanan->stok;
                                 @endphp
-                                <div class="order-card">
+                                <div class="order-card"
+                                     data-id="{{ $makanan->id }}"
+                                     data-harga="{{ (float) $makanan->harga }}"
+                                     data-stok="{{ (int) $makanan->stok }}">
                                     <img src="{{ asset($makanan->image ?: 'assets/images/food-placeholder.svg') }}"
                                         alt="{{ $makanan->nama_makanan }}" class="order-img"
                                         onerror="this.onerror=null;this.src='{{ asset('assets/images/food-placeholder.svg') }}';">
@@ -551,25 +554,19 @@
                                     </div>
 
                                     <div class="order-right">
-                                        <div class="order-subtotal">Rp
+                                        <div class="order-subtotal js-item-subtotal">Rp
                                             {{ number_format($makanan->harga * $item->kuantitas, 0, ',', '.') }}</div>
 
                                         <div class="qty">
-                                            <form action="/order-now/item/{{ $item->id }}/kurang" method="POST">
-                                                @csrf
-                                                <button type="submit" class="qty-btn"
-                                                    aria-label="Kurangi {{ $makanan->nama_makanan }}">&minus;</button>
-                                            </form>
+                                            <button type="button" class="qty-btn js-order-minus"
+                                                aria-label="Kurangi {{ $makanan->nama_makanan }}">&minus;</button>
 
-                                            <span class="qty-num" aria-live="polite">{{ $item->kuantitas }}</span>
+                                            <span class="qty-num js-order-qty" aria-live="polite">{{ $item->kuantitas }}</span>
 
-                                            <form action="/order-now/item/{{ $item->id }}/tambah" method="POST">
-                                                @csrf
-                                                <button type="submit" class="qty-btn"
-                                                    aria-label="Tambah {{ $makanan->nama_makanan }}"
-                                                    @disabled($diBatasStok)
-                                                    title="{{ $diBatasStok ? 'Sudah mencapai stok' : 'Tambah' }}">+</button>
-                                            </form>
+                                            <button type="button" class="qty-btn js-order-plus"
+                                                aria-label="Tambah {{ $makanan->nama_makanan }}"
+                                                @disabled($diBatasStok)
+                                                title="{{ $diBatasStok ? 'Sudah mencapai stok' : 'Tambah' }}">+</button>
                                         </div>
                                     </div>
                                 </div>
@@ -585,16 +582,16 @@
                         <div class="panel-title">Ringkasan Pesanan</div>
                         @foreach ($grup as $g)
                             @foreach ($g['items'] as $item)
-                                <div class="summary-row">
-                                    <span>{{ $item->daftarMakanan->nama_makanan }} &times; {{ $item->kuantitas }}</span>
-                                    <span>Rp
+                                <div class="summary-row js-summary-row" data-id="{{ $item->daftarMakanan->id }}">
+                                    <span>{{ $item->daftarMakanan->nama_makanan }} &times; <span class="js-summary-qty">{{ $item->kuantitas }}</span></span>
+                                    <span class="js-summary-sub">Rp
                                         {{ number_format($item->daftarMakanan->harga * $item->kuantitas, 0, ',', '.') }}</span>
                                 </div>
                             @endforeach
                         @endforeach
                         <div class="summary-row total">
                             <span>Total</span>
-                            <span>Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
+                            <span id="jsOrderTotal">Rp {{ number_format($subtotal, 0, ',', '.') }}</span>
                         </div>
                         <div class="summary-note">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="#8a9f2e" aria-hidden="true"
@@ -626,8 +623,14 @@
                         <form action="{{ route('order.update-address') }}" method="POST" id="editAddressForm"
                             class="mt-3 d-none">
                             @csrf
+                            <x-map-picker
+                                label="Pin Lokasi Pengiriman"
+                                :lat="$customer->latitude ?? -7.2575"
+                                :lng="$customer->longitude ?? 112.7521" />
+
                             <div class="mb-2">
-                                <input type="text" name="alamat" class="form-control rounded-3 addr-input"
+                                <label class="auth-field-label" for="orderAlamatInput">Lokasi Detail</label>
+                                <input type="text" id="orderAlamatInput" name="alamat" class="form-control rounded-3 addr-input"
                                     value="{{ old('alamat', $customer->alamat ?? '') }}"
                                     placeholder="Masukkan alamat lengkap" maxlength="100" required>
                             </div>
@@ -644,9 +647,10 @@
                     <div class="panel">
                         <div class="panel-title">Pilih Metode</div>
                         <div class="method-grid">
-                            <form action="{{ route('order.your-order') }}" method="POST">
+                            <form action="{{ route('order.your-order') }}" method="POST" class="js-method-form">
                                 @csrf
                                 <input type="hidden" name="metode_pengiriman" value="Pick Up">
+                                <div class="js-method-items"></div>
                                 <button type="submit" class="method-btn">
                                     <span class="method-icon">
                                         {{-- Ikon toko (solid): ambil sendiri di restoran --}}
@@ -663,9 +667,10 @@
                                 </button>
                             </form>
 
-                            <form action="{{ route('order.your-order') }}" method="POST">
+                            <form action="{{ route('order.your-order') }}" method="POST" class="js-method-form">
                                 @csrf
                                 <input type="hidden" name="metode_pengiriman" value="Delivery">
+                                <div class="js-method-items"></div>
                                 <button type="submit" class="method-btn" @disabled(!$deliveryTersedia)
                                     title="{{ $deliveryTersedia ? 'Diantar kurir Food Hero' : 'Jarak restoran lebih dari ' . $batasDelivery . ' km' }}">
                                     <span class="method-icon">
@@ -696,7 +701,7 @@
             </div>
         @endif
     </div>
-    {{-- Pop up bertema LUWEH: menampilkan pesan dari controller, misalnya "lebih dari 5 km" --}}
+    {{-- Pop up bertema LUWEH: menampilkan pesan dari controller, misalnya "lebih dari 10 km" --}}
     <x-luweh-popup />
 @endsection
 
@@ -719,6 +724,100 @@
             if (btnCancel && form) {
                 btnCancel.addEventListener('click', () => form.classList.add('d-none'));
             }
+
+            // Update kuantitas secara lokal tanpa reload/loading ke server
+            const formatRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
+            const orderCards = document.querySelectorAll('.order-card[data-id]');
+            const totalEl = document.getElementById('jsOrderTotal');
+
+            function recalculateAll() {
+                let grandTotal = 0;
+                let activeCount = 0;
+
+                orderCards.forEach(function (card) {
+                    if (card.classList.contains('d-none')) return;
+                    const id = card.dataset.id;
+                    const harga = parseFloat(card.dataset.harga) || 0;
+                    const stok = parseInt(card.dataset.stok, 10) || 0;
+                    const qtyEl = card.querySelector('.js-order-qty');
+                    const subEl = card.querySelector('.js-item-subtotal');
+                    const plusBtn = card.querySelector('.js-order-plus');
+
+                    const qty = parseInt(qtyEl.textContent, 10) || 0;
+                    const sub = harga * qty;
+                    grandTotal += sub;
+                    if (qty > 0) activeCount++;
+
+                    if (subEl) subEl.textContent = formatRp(sub);
+                    if (plusBtn) plusBtn.disabled = qty >= stok;
+
+                    const sumRow = document.querySelector(`.js-summary-row[data-id="${id}"]`);
+                    if (sumRow) {
+                        if (qty <= 0) {
+                            sumRow.classList.add('d-none');
+                        } else {
+                            sumRow.classList.remove('d-none');
+                            sumRow.querySelector('.js-summary-qty').textContent = qty;
+                            sumRow.querySelector('.js-summary-sub').textContent = formatRp(sub);
+                        }
+                    }
+                });
+
+                if (totalEl) totalEl.textContent = formatRp(grandTotal);
+
+                if (activeCount === 0 && orderCards.length > 0) {
+                    window.location.href = @json($kembaliUrl);
+                }
+            }
+
+            orderCards.forEach(function (card) {
+                const stok = parseInt(card.dataset.stok, 10) || 0;
+                const qtyEl = card.querySelector('.js-order-qty');
+                const btnMinus = card.querySelector('.js-order-minus');
+                const btnPlus = card.querySelector('.js-order-plus');
+
+                if (btnPlus) {
+                    btnPlus.addEventListener('click', function () {
+                        let qty = parseInt(qtyEl.textContent, 10) || 0;
+                        if (qty < stok) {
+                            qtyEl.textContent = qty + 1;
+                            recalculateAll();
+                        }
+                    });
+                }
+
+                if (btnMinus) {
+                    btnMinus.addEventListener('click', function () {
+                        let qty = parseInt(qtyEl.textContent, 10) || 0;
+                        if (qty > 1) {
+                            qtyEl.textContent = qty - 1;
+                        } else {
+                            qtyEl.textContent = 0;
+                            card.classList.add('d-none');
+                        }
+                        recalculateAll();
+                    });
+                }
+            });
+
+            // Saat klik Pick-Up atau Delivery, kirim kuantitas lokal ke /your-order
+            document.querySelectorAll('.js-method-form').forEach(function (mForm) {
+                mForm.addEventListener('submit', function () {
+                    const container = mForm.querySelector('.js-method-items');
+                    container.innerHTML = '';
+                    orderCards.forEach(function (card) {
+                        const id = card.dataset.id;
+                        const qty = parseInt(card.querySelector('.js-order-qty').textContent, 10) || 0;
+                        if (qty > 0) {
+                            const inp = document.createElement('input');
+                            inp.type = 'hidden';
+                            inp.name = `items[${id}]`;
+                            inp.value = qty;
+                            container.appendChild(inp);
+                        }
+                    });
+                });
+            });
         });
     </script>
 @endpush

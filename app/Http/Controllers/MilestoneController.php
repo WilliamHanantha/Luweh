@@ -101,32 +101,17 @@ class MilestoneController extends Controller
     }
 
     /**
-     * Statistik kontribusi sebuah akun: [total food saved (kg), total poin].
-     * - Food saved dihitung dari pesanan yang sudah selesai (completed):
-     *   jumlah porsi x berat per porsi. Pelanggan dari pesanan yang ia pesan,
-     *   kurir dari pesanan yang ia antar.
-     * - Poin dibaca dari tabel kontribusis (bertambah saat kurir menyelesaikan antaran).
+     * Statistik kontribusi langsung dari kolom food_saved dan point pada tabel users.
      */
     private function statistik(User $user): array
     {
-        $kolomPemilik = $this->isCourier($user) ? 'pesanans.courier_user_id' : 'pesanans.user_id';
-
-        $totalGram = DB::table('item_pesanans')
-            ->join('pesanans', 'pesanans.id', '=', 'item_pesanans.pesanan_id')
-            ->join('daftar_makanans', 'daftar_makanans.id', '=', 'item_pesanans.daftar_makanan_id')
-            ->where($kolomPemilik, $user->id)
-            ->whereIn('pesanans.status', ['completed', 'complete'])
-            ->sum(DB::raw('item_pesanans.kuantitas * COALESCE(daftar_makanans.berat_gram, ' . self::BERAT_BAWAAN_GRAM . ')'));
-
-        // Gram -> kilogram, satu angka di belakang koma
-        $foodSavedKg = round(((float) $totalGram) / 1000, 1);
-
-        $points = (int) (Kontribusi::where('user_id', $user->id)->value('total_point') ?? 0);
+        $foodSavedKg = round((float) ($user->food_saved ?? 0), 1);
+        $points = (float) ($user->point ?? 0);
 
         return [$foodSavedKg, $points];
     }
 
-    private function memenuhiSyarat(float $foodSaved, int $points): bool
+    private function memenuhiSyarat(float $foodSaved, float $points): bool
     {
         return $foodSaved >= self::SYARAT_FOOD_SAVED_KG || $points >= self::SYARAT_POIN;
     }

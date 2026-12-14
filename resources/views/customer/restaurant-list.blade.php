@@ -41,7 +41,7 @@
                 <div>
                     <div class="resto-name">{{ $resto->nama_resto }}</div>
                     <div class="resto-dist">
-                        {{ $resto->jarak !== null ? number_format($resto->jarak, 1) . ' km' : 'Jarak belum tersedia' }}
+                        {{ $resto->calculated_distance !== null ? number_format($resto->calculated_distance, 1) . ' km' : 'Jarak belum tersedia' }}
                         &middot; {{ $resto->alamat_resto }}
                     </div>
                 </div>
