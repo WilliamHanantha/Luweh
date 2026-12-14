@@ -16,7 +16,6 @@
                 </ul>
             </div>
         @endif
-        P
         {{-- Form Edit Makanan --}}
         <form action="{{ url('/fnb-owner/' . $makanan->id) }}" method="POST" enctype="multipart/form-data"
             class="d-flex flex-column justify-content-between flex-grow-1" id="editForm">

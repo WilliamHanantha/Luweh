@@ -2,6 +2,8 @@
 
 @section('title', 'Add Menu')
 
+@section('back-url', url('/fnb-owner'))
+
 @section('page-heading', 'Add Menu')
 
 @section('content')
