@@ -13,6 +13,8 @@ class PesananController extends Controller
      */
     public function order()
     {
+        Pesanan::expireStaleOrders();
+
         $pesanans = Pesanan::with(['customer', 'itemPesanans.daftarMakanan'])
             ->when(auth()->check(), fn ($q) => $q->where('fnb_user_id', auth()->id()))
             ->whereIn('status', ['new', 'assigned'])

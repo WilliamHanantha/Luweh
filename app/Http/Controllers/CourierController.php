@@ -19,6 +19,8 @@ class CourierController extends Controller
 
 public function foodHero()
 {
+    Pesanan::expireStaleOrders();
+
     $pesanans = Pesanan::with([
     'fnbOwner',
     'customer',
@@ -27,7 +29,7 @@ public function foodHero()
         ->where('status', 'new')
         ->whereNull('courier_user_id')
         ->where('metode_pengiriman', 'Delivery')
-        ->where('created_at', '>', now()->subMinutes(15))
+        ->where('created_at', '>', now()->subMinutes(Pesanan::EXPIRE_MINUTES))
         ->orderBy('id', 'asc')
         ->get();
 
@@ -47,7 +49,7 @@ $pesanan = DB::transaction(function () use ($id) {
         ->where('status', 'new')
         ->where('metode_pengiriman', 'Delivery')
         ->whereNull('courier_user_id')
-        ->where('created_at', '>', now()->subMinutes(15))
+        ->where('created_at', '>', now()->subMinutes(Pesanan::EXPIRE_MINUTES))
         ->lockForUpdate()
         ->firstOrFail();
 

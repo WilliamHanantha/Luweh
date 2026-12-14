@@ -9,6 +9,8 @@ class NotifikasiController extends Controller
 {
     public function index()
     {
+        Pesanan::expireStaleOrders();
+
         $notifikasis = Notifikasi::where('user_id', auth()->id())
             ->with('pesanan.fnbOwner')
             ->latest()

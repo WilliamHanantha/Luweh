@@ -8,6 +8,13 @@
 
 <div class="container py-3" style="max-width: 850px;">
 
+    @if (session('success'))
+        <div class="alert alert-success alert-dismissible fade show rounded-4 mb-3" role="alert">
+            <span>{{ session('success') }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     {{-- UC08: Notifikasi pelanggan --}}
     <h4 class="fw-bold mb-3" style="color: #556b16;">
         Notifications
@@ -101,9 +108,10 @@
                 'assigned' => 'Kurir Ditemukan',
                 'picked up' => 'Dalam Pengiriman',
                 'completed', 'complete' => 'Pesanan Sampai',
-                'cancelled' => 'Pesanan Dibatalkan',
+                'canceled', 'cancelled' => 'Pesanan Dibatalkan',
                 default => $pesanan->status,
             };
+            $isCanceled = in_array($pesanan->status, ['canceled', 'cancelled']);
         @endphp
 
         <div class="card border-0 rounded-4 shadow-sm p-4 mb-3">
@@ -117,7 +125,7 @@
                 </small>
 
                 <span class="badge rounded-pill"
-                      style="background: #8a9f2e;">
+                      style="background: {{ $isCanceled ? '#dc3545' : '#8a9f2e' }};">
                     {{ $status }}
                 </span>
             </div>

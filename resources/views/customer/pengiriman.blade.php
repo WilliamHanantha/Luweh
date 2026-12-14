@@ -8,6 +8,13 @@
 
 <div class="container py-3" style="max-width: 850px; color: #556b16;">
 
+    @if (session('error'))
+        <div class="alert alert-danger alert-dismissible fade show rounded-4 mb-3" role="alert">
+            <span>{{ session('error') }}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+
     <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
         <p class="text-muted mb-1">
             Order #{{ $pesanan->id }}
@@ -16,12 +23,26 @@
         <h3 class="fw-bold">{{ $statusLabel }}</h3>
 
 
-        @if ($pesanan->status === 'cancelled')
+        @if (in_array($pesanan->status, ['canceled', 'cancelled']))
+            @php
+                $isAutoExpired = $pesanan->status === 'cancelled'
+                    || (
+                        $pesanan->metode_pengiriman === 'Delivery'
+                        && $pesanan->courier_user_id === null
+                        && $pesanan->created_at
+                        && $pesanan->updated_at
+                        && $pesanan->created_at->diffInMinutes($pesanan->updated_at) >= \App\Models\Pesanan::EXPIRE_MINUTES
+                    );
+            @endphp
             <div class="alert alert-warning mt-3">
                 <strong>Pesanan Dibatalkan</strong>
                 <p class="mb-2">
-                    Mohon maaf, kurir tidak ditemukan dalam waktu
-                    15 menit sehingga pesanan dibatalkan.
+                    @if ($isAutoExpired)
+                        Mohon maaf, kurir tidak ditemukan dalam waktu
+                        {{ \App\Models\Pesanan::EXPIRE_MINUTES }} menit sehingga pesanan dibatalkan dan stok makanan telah dikembalikan.
+                    @else
+                        Pesanan ini telah Anda batalkan dan stok makanan telah dikembalikan.
+                    @endif
                 </p>
 
                 <a href="{{ url('/customer-home') }}"
@@ -36,7 +57,7 @@
             {{ $isDelivery ? 'Delivery' : 'Pick-Up' }}
         </p>
 
-        @if (!in_array($pesanan->status, ['completed', 'complete', 'cancelled']))
+        @if (!in_array($pesanan->status, ['completed', 'complete', 'canceled', 'cancelled']))
             <div class="p-3 rounded-3" style="background: #f4f7e8;">
                 <small>Estimasi awal</small>
                 <h4 class="fw-bold mb-0">
@@ -47,7 +68,7 @@
     </div>
 
 
-@if ($isDelivery && $pesanan->status !== 'cancelled')
+@if ($isDelivery && !in_array($pesanan->status, ['canceled', 'cancelled']))
     @php
         $steps = [
             'Pesanan Dibuat',
@@ -155,13 +176,27 @@
         Refresh Status
     </a>
 
+    {{-- Cancel Order hanya muncul dan bisa dilakukan saat status masih 'new' (Mencari Kurir / belum diambil kurir) --}}
+    @if ($pesanan->status === 'new' && $pesanan->courier_user_id === null)
+        <form action="{{ route('customer.pengiriman.cancel', $pesanan->id) }}"
+              method="POST"
+              class="mt-3"
+              onsubmit="return confirm('Apakah Anda yakin ingin membatalkan pesanan ini?');">
+            @csrf
+            <button type="submit"
+                    class="btn btn-outline-danger rounded-pill w-100 py-3 fw-bold">
+                Cancel Order
+            </button>
+        </form>
+    @endif
+
 </div>
 
 @endsection
 
 
 @push('scripts')
-    @if (!in_array($pesanan->status, ['completed', 'complete', 'cancelled']))
+    @if (!in_array($pesanan->status, ['completed', 'complete', 'canceled', 'cancelled']))
         <script>
             setTimeout(function () {
                 window.location.reload();
