@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Notifikasi;
 use App\Models\Pesanan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PesananController extends Controller
 {
@@ -57,7 +59,21 @@ class PesananController extends Controller
                 ], 422);
             }
 
-            $pesanan->update(['status' => 'completed']);
+            DB::transaction(function () use ($pesanan) {
+                $pesanan->update(['status' => 'completed']);
+
+                // UC08: beri tahu pelanggan bahwa pesanan sudah diambil
+                if ($pesanan->user_id) {
+                    Notifikasi::firstOrCreate(
+                        ['pesanan_id' => $pesanan->id],
+                        [
+                            'user_id' => $pesanan->user_id,
+                            'pesan' => 'Pesanan #' . $pesanan->id .
+                                ' sudah diambil. Terima kasih! Jangan lupa beri penilaian untuk restoran.',
+                        ]
+                    );
+                }
+            });
         } else {
             if ($pesanan->status !== 'assigned') {
                 return response()->json([

@@ -228,6 +228,72 @@
             font-size: 14px;
         }
 
+        /* Penilaian pesanan */
+        .ulasan-panel {
+            border: 2px solid #ffd62e;
+        }
+
+        .ulasan-ok {
+            background: #f4f7e8;
+            color: #4f6a12;
+            border-radius: 16px;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .ulasan-stars {
+            position: relative;
+            display: flex;
+            flex-direction: row-reverse;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+
+        .ulasan-stars input {
+            position: absolute;
+            opacity: 0;
+            width: 1px;
+            height: 1px;
+            pointer-events: none;
+        }
+
+        .ulasan-stars label {
+            font-size: 40px;
+            line-height: 1;
+            color: #dfe5c8;
+            cursor: pointer;
+            transition: color .15s ease, transform .15s ease;
+        }
+
+        .ulasan-stars label:hover {
+            transform: scale(1.1);
+        }
+
+        .ulasan-stars label:hover,
+        .ulasan-stars label:hover~label,
+        .ulasan-stars input:checked~label {
+            color: #f5c400;
+        }
+
+        .ulasan-stars input:focus-visible+label {
+            outline: 2px solid #556b16;
+            border-radius: 6px;
+        }
+
+        .ulasan-static {
+            display: flex;
+            gap: 4px;
+            font-size: 28px;
+            line-height: 1;
+            color: #dfe5c8;
+        }
+
+        .ulasan-static .on {
+            color: #f5c400;
+        }
+
         /* Tablet dan desktop: dua kolom, mengisi lebar layar */
         @media (min-width: 992px) {
             .peng-wrap {
@@ -282,6 +348,64 @@
             @endif
         </div>
 
+        {{-- Penilaian: muncul setelah pesanan selesai --}}
+        @if (in_array($pesanan->status, ['completed', 'complete']))
+            <div class="peng-panel ulasan-panel" id="ulasan">
+
+                @if (session('success'))
+                    <div class="ulasan-ok">{{ session('success') }}</div>
+                @endif
+
+                @if ($pesanan->rating_ulasan !== null)
+                    <div class="peng-title">Penilaianmu</div>
+
+                    <div class="ulasan-static" aria-label="{{ $pesanan->rating_ulasan }} dari 5 bintang">
+                        @for ($i = 1; $i <= 5; $i++)
+                            <span class="{{ $i <= $pesanan->rating_ulasan ? 'on' : '' }}">★</span>
+                        @endfor
+                    </div>
+
+                    <p class="peng-muted" style="margin-top: 10px;">
+                        Terima kasih sudah menilai {{ $pesanan->fnbOwner?->nama_resto ?? 'restoran ini' }}.
+                    </p>
+                @else
+                    <div class="peng-title">Beri Penilaian</div>
+                    <p class="peng-muted" style="margin-bottom: 12px;">
+                        Bagaimana pesananmu dari <strong>{{ $pesanan->fnbOwner?->nama_resto ?? 'restoran ini' }}</strong>?
+                        Penilaianmu membantu pelanggan lain memilih.
+                    </p>
+
+                    @if (session('error'))
+                        <div class="peng-warn">{{ session('error') }}</div>
+                    @endif
+
+                    @if ($errors->any())
+                        <div class="peng-warn">
+                            @foreach ($errors->all() as $pesanError)
+                                <div>{{ $pesanError }}</div>
+                            @endforeach
+                        </div>
+                    @endif
+
+                    <form method="POST" action="{{ route('customer.ulasan.store', $pesanan->id) }}"
+                        onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                        @csrf
+
+                        <div class="ulasan-stars" style="margin-bottom: 16px;">
+                            @for ($i = 5; $i >= 1; $i--)
+                                <input type="radio" name="rating" id="bintang{{ $i }}"
+                                    value="{{ $i }}" {{ (int) old('rating') === $i ? 'checked' : '' }}
+                                    required>
+                                <label for="bintang{{ $i }}" title="{{ $i }} bintang">★</label>
+                            @endfor
+                        </div>
+
+                        <button type="submit" class="peng-btn">Kirim Penilaian</button>
+                    </form>
+                @endif
+            </div>
+        @endif
+
         <div class="peng-grid">
 
             {{-- Kolom kiri: progress, kurir --}}
@@ -332,6 +456,14 @@
                             <p class="peng-muted">Kurir belum tersedia.</p>
                         @endif
                     </div>
+                @else
+                    <div class="peng-panel">
+                        <div class="peng-title">Pick-Up Location</div>
+
+                        <p class="peng-text">
+                            {{ $pesanan->fnbOwner?->alamat_resto ?? '-' }}
+                        </p>
+                    </div>
                 @endif
 
             </div>
@@ -339,15 +471,15 @@
             {{-- Kolom kanan: alamat dan detail pesanan --}}
             <div class="peng-col">
 
-                <div class="peng-panel">
-                    <div class="peng-title">
-                        {{ $isDelivery ? 'Delivery Address' : 'Pick-Up Location' }}
-                    </div>
+                @if ($isDelivery)
+                    <div class="peng-panel">
+                        <div class="peng-title">Delivery Address</div>
 
-                    <p class="peng-text">
-                        {{ $isDelivery ? $pesanan->alamat_pengiriman ?? '-' : $pesanan->fnbOwner?->alamat_resto ?? '-' }}
-                    </p>
-                </div>
+                        <p class="peng-text">
+                            {{ $pesanan->alamat_pengiriman ?? '-' }}
+                        </p>
+                    </div>
+                @endif
 
                 <div class="peng-panel">
                     <div class="peng-title">Order Details</div>

@@ -13,6 +13,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RestoranController;
 use App\Http\Controllers\PengirimanController;
 use App\Http\Controllers\NotifikasiController;
+use App\Http\Controllers\UlasanController;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +71,8 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
 
     // UC05 - Memantau Status Pengiriman
     Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']) ->name('customer.pengiriman');
+    // Penilaian restoran (setelah pesanan selesai)
+    Route::post('/pengiriman/{id}/ulasan', [UlasanController::class, 'store'])->name('customer.ulasan.store');
 
 
 // UC08 - Notifikasi pesanan sampai
