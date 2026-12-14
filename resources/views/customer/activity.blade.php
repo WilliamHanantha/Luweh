@@ -94,19 +94,20 @@
         </h4>
 
         @forelse ($pesanans as $pesanan)
-            $status = match ($pesanan->status) {
-            'new' => $pesanan->metode_pengiriman === 'Delivery'
-            ? 'Mencari Kurir' : 'Pesanan Diterima',
-            'assigned' => 'Kurir Ditemukan',
-            'picked up' => 'Dalam Pengiriman',
-            'completed', 'complete' => 'Pesanan Sampai',
-            'canceled', 'cancelled' => 'Pesanan Dibatalkan',
-            default => $pesanan->status,
-            };
-            $isCanceled = in_array($pesanan->status, ['canceled', 'cancelled']);
+            @php
+                $status = match ($pesanan->status) {
+                    'new' => $pesanan->metode_pengiriman === 'Delivery'
+                        ? 'Mencari Kurir' : 'Pesanan Diterima',
+                    'assigned' => 'Kurir Ditemukan',
+                    'picked up' => 'Dalam Pengiriman',
+                    'completed', 'complete' => 'Pesanan Sampai',
+                    'canceled', 'cancelled' => 'Pesanan Dibatalkan',
+                    default => $pesanan->status,
+                };
+                $isCanceled = in_array($pesanan->status, ['canceled', 'cancelled']);
             @endphp
 
-            < class="card border-0 rounded-4 shadow-sm p-4 mb-3">
+            <div class="card border-0 rounded-4 shadow-sm p-4 mb-3">
 
                 <div class="d-flex justify-content-between align-items-center">
                     <small class="text-muted">
@@ -116,7 +117,7 @@
                         @endif
                     </small>
 
-                    <span class="badge rounded-pill" style="background: #8a9f2e;">
+                    <span class="badge rounded-pill" style="background: {{ $isCanceled ? '#dc3545' : '#8a9f2e' }};">
                         {{ $status }}
                     </span>
                 </div>
@@ -138,10 +139,8 @@
                     View Your Order
                 </a>
 
-                <span class="badge rounded-pill" style="background: {{ $isCanceled ? '#dc3545' : '#8a9f2e' }};">
-                    {{ $status }}
-                </span>
-            @empty
+            </div>
+        @empty
                 <div class="card rounded-4 p-4 text-center" style="border: 1px dashed #c9d49a;">
 
                     <h5 style="color: #556b16;">
