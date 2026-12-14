@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Kontribusi;
 use App\Models\Pesanan;
+use App\Models\Notifikasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -14,16 +15,24 @@ class CourierController extends Controller
     /**
      * Halaman Food Hero: menampilkan pesanan berstatus 'new' yang belum diambil courier manapun.
      */
-    public function foodHero()
-    {
-        $pesanans = Pesanan::with(['fnbOwner', 'customer', 'restoran', 'itemPesanans.daftarMakanan'])
-            ->where('status', 'new')
-            ->whereNull('courier_user_id')
-            ->orderBy('id', 'asc')
-            ->get();
 
-        return view('courier.foodhero', compact('pesanans'));
-    }
+public function foodHero()
+{
+    $pesanans = Pesanan::with([
+        'fnbOwner',
+        'customer',
+        'restoran',
+        'itemPesanans.daftarMakanan'
+    ])
+        ->where('status', 'new')
+        ->whereNull('courier_user_id')
+        ->where('metode_pengiriman', 'Delivery')
+        ->where('created_at', '>', now()->subMinutes(15))
+        ->orderBy('id', 'asc')
+        ->get();
+
+    return view('courier.foodhero', compact('pesanans'));
+}
 
     /**
      * Courier menekan Pick This Order:
@@ -32,15 +41,24 @@ class CourierController extends Controller
      */
     public function pickOrder(Request $request, $id)
     {
-        $pesanan = Pesanan::where('id', $id)
-            ->where('status', 'new')
-            ->whereNull('courier_user_id')
-            ->firstOrFail();
 
-        $pesanan->update([
-            'status'          => 'assigned',
-            'courier_user_id' => auth()->id(),
-        ]);
+$pesanan = DB::transaction(function () use ($id) {
+    $pesanan = Pesanan::where('id', $id)
+        ->where('status', 'new')
+        ->where('metode_pengiriman', 'Delivery')
+        ->whereNull('courier_user_id')
+        ->where('created_at', '>', now()->subMinutes(15))
+        ->lockForUpdate()
+        ->firstOrFail();
+
+    $pesanan->update([
+        'status' => 'assigned',
+        'courier_user_id' => auth()->id(),
+    ]);
+
+    return $pesanan;
+});
+
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -71,51 +89,80 @@ class CourierController extends Controller
      * Courier menekan Delivered: status berubah menjadi 'completed'
      * dan pesanan masuk ke riwayat (History).
      */
-    public function deliverOrder(Request $request, $id)
-    {
-        // Hanya pesanan milik kurir yang sedang login yang bisa diselesaikan
+
+public function deliverOrder(Request $request, $id)
+{
+    $pesanan = DB::transaction(function () use ($id) {
         $pesanan = Pesanan::where('id', $id)
             ->where('courier_user_id', auth()->id())
+            ->lockForUpdate()
             ->firstOrFail();
 
-        // Kurir hanya bisa menyelesaikan pesanan yang sudah diserahkan restoran (status 'picked up')
+        // Mencegah konfirmasi dan penambahan poin berulang
         if ($pesanan->status !== 'picked up') {
-            $pesan = 'Pesanan #' . $pesanan->id . ' belum diserahkan oleh restoran.';
-
-            if ($request->expectsJson() || $request->ajax()) {
-                return response()->json(['success' => false, 'message' => $pesan], 422);
-            }
-
-            return redirect()->route('courier.activity')->with('error', $pesan);
+            return $pesanan;
         }
 
-        DB::transaction(function () use ($pesanan) {
-            // Poin hanya diberikan sekali: kalau pesanan sudah selesai sebelumnya, tidak ditambah lagi
-            $sudahSelesai = in_array($pesanan->status, ['completed', 'complete'], true);
+        // UC13: memperbarui status pesanan
+        $pesanan->update([
+            'status' => 'completed',
+        ]);
 
-            $pesanan->update([
-                'status' => 'completed',
-            ]);
+        // UC06: menambahkan poin kontribusi kurir
+        $kontribusi = Kontribusi::firstOrCreate(
+            ['user_id' => $pesanan->courier_user_id],
+            ['total_point' => 0]
+        );
 
-            if (!$sudahSelesai) {
-                $kontribusi = Kontribusi::firstOrCreate(
-                    ['user_id' => $pesanan->courier_user_id],
-                    ['total_point' => 0]
-                );
-                $kontribusi->increment('total_point', self::POIN_PER_ANTARAN);
-            }
-        });
+        $kontribusi->increment(
+            'total_point',
+            self::POIN_PER_ANTARAN
+        );
+
+        // UC08: membuat notifikasi untuk pelanggan
+        if ($pesanan->user_id !== null) {
+            Notifikasi::firstOrCreate(
+                ['pesanan_id' => $pesanan->id],
+                [
+                    'user_id' => $pesanan->user_id,
+                    'pesan' => 'Pesanan #' . $pesanan->id .
+                        ' sudah sampai. Selamat menikmati makananmu!',
+                ]
+            );
+        }
+
+        return $pesanan;
+    });
+
+    if (!in_array($pesanan->status, ['completed', 'complete'], true)) {
+        $pesan = 'Pesanan belum diserahkan oleh restoran.';
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
-                'success' => true,
-                'message' => 'Pesanan #' . $pesanan->id . ' telah sampai dan selesai diantar!',
-                'status'  => 'completed',
-            ]);
+                'success' => false,
+                'message' => $pesan,
+            ], 422);
         }
 
-        return redirect()->route('courier.activity')->with('success', 'Pesanan #' . $pesanan->id . ' telah sampai dan selesai diantar!');
+        return redirect()->route('courier.activity')
+            ->with('error', $pesan);
     }
+
+    $pesan = 'Pesanan #' . $pesanan->id .
+        ' telah sampai dan selesai diantar!';
+
+    if ($request->expectsJson() || $request->ajax()) {
+        return response()->json([
+            'success' => true,
+            'message' => $pesan,
+            'status' => $pesanan->status,
+        ]);
+    }
+
+    return redirect()->route('courier.activity')
+        ->with('success', $pesan);
+}
+
 
     /**
      * Halaman History kurir: menampilkan pesanan milik courier ini yang sudah 'completed'.

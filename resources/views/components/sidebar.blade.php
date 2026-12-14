@@ -34,14 +34,26 @@
                     Milestone
                 </a>
             @elseif ($isCustomer)
-                <a href="{{ url('/customer-home') }}" class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
-                    Home
-                </a>
 
-                {{-- UC06: statistik kontribusi pelanggan --}}
-                <a href="{{ route('milestone') }}" class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
-                    Milestone
-                </a>
+            @elseif ($isCustomer)
+
+            <a href="{{ url('/customer-home') }}"
+            class="luweh-sidebar-link {{ request()->is('customer-home') ? 'active' : '' }}">
+                Home
+            </a>
+
+            {{-- UC05 & UC08: Aktivitas dan notifikasi pelanggan --}}
+            <a href="{{ route('customer.activity') }}"
+            class="luweh-sidebar-link {{ request()->routeIs('customer.activity', 'customer.pengiriman') ? 'active' : '' }}">
+                Activity
+            </a>
+
+            {{-- UC06: statistik kontribusi pelanggan --}}
+            <a href="{{ route('milestone') }}"
+            class="luweh-sidebar-link {{ request()->routeIs('milestone') ? 'active' : '' }}">
+                Milestone
+            </a>
+
             @else
                 <a href="{{ url('/fnb-owner') }}" class="luweh-sidebar-link {{ request()->is('fnb-owner') || request()->is('your-menu') ? 'active' : '' }}">
                     Your Menu

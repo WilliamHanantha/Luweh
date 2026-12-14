@@ -10,6 +10,8 @@ use App\Http\Controllers\OrderNowController;
 use App\Http\Controllers\PenukaranPoinController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\RestoranController;
+use App\Http\Controllers\PengirimanController;
+use App\Http\Controllers\NotifikasiController;
 
 /*
 |--------------------------------------------------------------------------
@@ -64,6 +66,15 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::post('/food-list/{restoran}/makanan/{makanan}/tambah', [FoodListController::class, 'tambah']);
     Route::post('/food-list/{restoran}/makanan/{makanan}/hapus', [FoodListController::class, 'hapus']);
     Route::match(['get', 'post'], '/beli', [FoodListController::class, 'beli']);
+
+    // UC05 - Memantau Status Pengiriman
+    Route::get('/pengiriman/{id}', [PengirimanController::class, 'show']) ->name('customer.pengiriman');
+
+
+// UC08 - Notifikasi pesanan sampai
+    Route::get('/activity', [NotifikasiController::class, 'index']) ->name('customer.activity');
+    Route::post('/notifikasi/{id}/read', [NotifikasiController::class, 'read']) ->name('customer.notifikasi.read');
+
 });
 
 /*
