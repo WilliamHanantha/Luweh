@@ -90,52 +90,28 @@ $pesanan = DB::transaction(function () use ($id) {
      * dan pesanan masuk ke riwayat (History).
      */
 
-public function deliverOrder(Request $request, $id)
-{
-    $pesanan = DB::transaction(function () use ($id) {
-        $pesanan = Pesanan::where('id', $id)
+    public function deliverOrder(Request $request, $id)
+    {
+        $pesanan = Pesanan::with(['itemPesanans.daftarMakanan', 'customer'])
+            ->where('id', $id)
             ->where('courier_user_id', auth()->id())
-            ->lockForUpdate()
             ->firstOrFail();
 
-        // Mencegah konfirmasi dan penambahan poin berulang
+        // Kurir hanya bisa menyelesaikan pesanan yang sudah diserahkan restoran (status 'picked up')
         if ($pesanan->status !== 'picked up') {
-            return $pesanan;
-        }
+            $pesan = 'Pesanan #' . $pesanan->id . ' belum diserahkan oleh restoran.';
 
-        // UC13: memperbarui status pesanan
-        $pesanan->update([
-            'status' => 'completed',
-        ]);
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $pesan], 422);
+            }
 
-        // UC06: menambahkan poin kontribusi kurir
-        $kontribusi = Kontribusi::firstOrCreate(
-            ['user_id' => $pesanan->courier_user_id],
-            ['total_point' => 0]
-        );
-
-        $kontribusi->increment(
-            'total_point',
-            self::POIN_PER_ANTARAN
-        );
-
-        // UC08: membuat notifikasi untuk pelanggan
-        if ($pesanan->user_id !== null) {
-            Notifikasi::firstOrCreate(
-                ['pesanan_id' => $pesanan->id],
-                [
-                    'user_id' => $pesanan->user_id,
-                    'pesan' => 'Pesanan #' . $pesanan->id .
-                        ' sudah sampai. Selamat menikmati makananmu!',
-                ]
-            );
+            return redirect()->route('courier.activity')->with('error', $pesan);
         }
 
         $earnedPoints = Pesanan::calculateCourierPoints((float) ($pesanan->jarak ?? 1.0));
 
         $beratGram = (int) ($pesanan->total_berat_makanan ?? 0);
         if ($beratGram <= 0) {
-            $pesanan->loadMissing('itemPesanans.daftarMakanan');
             foreach ($pesanan->itemPesanans as $item) {
                 $beratGram += (int) $item->kuantitas * (int) ($item->daftarMakanan->berat_gram ?? 250);
             }
@@ -143,36 +119,52 @@ public function deliverOrder(Request $request, $id)
         $foodSavedKg = round($beratGram / 1000, 2);
 
         DB::transaction(function () use ($pesanan, $earnedPoints, $foodSavedKg, $beratGram) {
-            // Poin hanya diberikan sekali: kalau pesanan sudah selesai sebelumnya, tidak ditambah lagi
-            $sudahSelesai = in_array($pesanan->status, ['completed', 'complete'], true);
+            $lockedPesanan = Pesanan::where('id', $pesanan->id)
+                ->where('courier_user_id', auth()->id())
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $pesanan->update([
+            if (in_array($lockedPesanan->status, ['completed', 'complete'], true)) {
+                return;
+            }
+
+            $lockedPesanan->update([
                 'status'              => 'completed',
-                'total_berat_makanan' => $pesanan->total_berat_makanan ?: $beratGram,
+                'total_berat_makanan' => $lockedPesanan->total_berat_makanan ?: $beratGram,
             ]);
 
-            if (!$sudahSelesai) {
-                $courier = User::lockForUpdate()->find($pesanan->courier_user_id);
-                if ($courier) {
-                    $courier->point = round(((float) ($courier->point ?? 0)) + $earnedPoints, 1);
-                    $courier->food_saved = round(((float) ($courier->food_saved ?? 0)) + $foodSavedKg, 2);
-                    $courier->save();
+            // Tambah poin & food_saved untuk courier
+            $courier = User::lockForUpdate()->find($lockedPesanan->courier_user_id);
+            if ($courier) {
+                $courier->point = round(((float) ($courier->point ?? 0)) + $earnedPoints, 1);
+                $courier->food_saved = round(((float) ($courier->food_saved ?? 0)) + $foodSavedKg, 2);
+                $courier->save();
 
-                    $kontribusi = Kontribusi::firstOrCreate(
-                        ['user_id' => $courier->id],
-                        ['total_point' => 0]
-                    );
-                    $kontribusi->total_point = (int) round($courier->point);
-                    $kontribusi->save();
+                $kontribusi = Kontribusi::firstOrCreate(
+                    ['user_id' => $courier->id],
+                    ['total_point' => 0]
+                );
+                $kontribusi->total_point = (int) round($courier->point);
+                $kontribusi->save();
+            }
+
+            // Tambah food_saved untuk customer
+            if ($lockedPesanan->user_id) {
+                $customer = User::lockForUpdate()->find($lockedPesanan->user_id);
+                if ($customer) {
+                    $customer->food_saved = round(((float) ($customer->food_saved ?? 0)) + $foodSavedKg, 2);
+                    $customer->save();
                 }
 
-                if ($pesanan->user_id) {
-                    $customer = User::lockForUpdate()->find($pesanan->user_id);
-                    if ($customer) {
-                        $customer->food_saved = round(((float) ($customer->food_saved ?? 0)) + $foodSavedKg, 2);
-                        $customer->save();
-                    }
-                }
+                // UC08: membuat notifikasi untuk pelanggan
+                Notifikasi::firstOrCreate(
+                    ['pesanan_id' => $lockedPesanan->id],
+                    [
+                        'user_id' => $lockedPesanan->user_id,
+                        'pesan' => 'Pesanan #' . $lockedPesanan->id .
+                            ' sudah sampai. Selamat menikmati makananmu!',
+                    ]
+                );
             }
         });
 
@@ -186,22 +178,6 @@ public function deliverOrder(Request $request, $id)
 
         return redirect()->route('courier.activity')->with('success', 'Pesanan #' . $pesanan->id . ' telah sampai! +' . $earnedPoints . ' poin ditambahkan.');
     }
-
-    $pesan = 'Pesanan #' . $pesanan->id .
-        ' telah sampai dan selesai diantar!';
-
-    if ($request->expectsJson() || $request->ajax()) {
-        return response()->json([
-            'success' => true,
-            'message' => $pesan,
-            'status' => $pesanan->status,
-        ]);
-    }
-
-    return redirect()->route('courier.activity')
-        ->with('success', $pesan);
-}
-
 
     /**
      * Halaman History kurir: menampilkan pesanan milik courier ini yang sudah 'completed'.
