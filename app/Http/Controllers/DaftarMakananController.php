@@ -55,9 +55,19 @@ class DaftarMakananController extends Controller
             ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil ditambahkan!');
     }
 
+    /**
+     * Ambil menu milik FnB owner yang sedang login.
+     */
+    private function findOwnedMenu($id): DaftarMakanan
+    {
+        return DaftarMakanan::where('id', $id)
+            ->when(auth()->check(), fn ($q) => $q->where('penjual_id', auth()->id()))
+            ->firstOrFail();
+    }
+
     public function setQuantity($id)
     {
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
 
         return view('fnb-owner.setQuantity', compact('makanan'));
     }
@@ -68,7 +78,7 @@ class DaftarMakananController extends Controller
             'stok' => 'required|integer|min:1',
         ]);
 
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
 
         $makanan->stok = (int) $request->stok;
         $makanan->status = true;
@@ -95,14 +105,14 @@ class DaftarMakananController extends Controller
 
     public function edit($id)
     {
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
 
         return view('fnb-owner.editMakanan', compact('makanan'));
     }
 
     public function update(Request $request, $id)
     {
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
 
         $validatedData = $request->validate([
             'nama_makanan' => 'required|string|max:255',
@@ -127,7 +137,7 @@ class DaftarMakananController extends Controller
 
     public function toggleStatus($id)
     {
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
 
         if ($makanan->status) {
 
@@ -153,7 +163,7 @@ class DaftarMakananController extends Controller
 
     public function destroy(Request $request, $id)
     {
-        $makanan = DaftarMakanan::findOrFail($id);
+        $makanan = $this->findOwnedMenu($id);
         $nama = $makanan->nama_makanan;
         $makanan->delete();
 

@@ -13,7 +13,6 @@ class PenukaranPoin extends Model
 
     protected $fillable = [
         'user_id',
-        'produk_mitra_id',
         'daftar_makanan_id',
         'jumlah_poin_digunakan',
     ];
@@ -31,18 +30,6 @@ class PenukaranPoin extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
-    }
-
-    /**
-     * Existing partner-product redemption.
-     * Preserved for compatibility.
-     */
-    public function produkMitra()
-    {
-        return $this->belongsTo(
-            ProdukMitra::class,
-            'produk_mitra_id'
-        );
     }
 
     /**

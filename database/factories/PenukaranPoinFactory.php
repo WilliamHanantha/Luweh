@@ -2,8 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Models\DaftarMakanan;
 use App\Models\PenukaranPoin;
-use App\Models\ProdukMitra;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -25,7 +25,7 @@ class PenukaranPoinFactory extends Factory
             'user_id' => User::factory()->state([
                 'role' => 'courier',
             ]),
-            'produk_mitra_id' => ProdukMitra::factory(),
+            'daftar_makanan_id' => DaftarMakanan::factory(),
             'jumlah_poin_digunakan' => 50,
         ];
     }

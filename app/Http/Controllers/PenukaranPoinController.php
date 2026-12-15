@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Kontribusi;
-use App\Models\ProdukMitra;
 use App\Models\DaftarMakanan;
 use App\Models\PenukaranPoin;
 use Illuminate\Http\Request;
@@ -56,19 +55,13 @@ class PenukaranPoinController extends Controller
     }
 
     /**
-     * UC14 - Display available rewards and food.
+     * UC14 - Display available food rewards.
      */
     public function index()
     {
         $courier = $this->courier();
 
         $kontribusi = $this->contributionFor($courier);
-
-        // Existing partner rewards.
-        $produkMitras = ProdukMitra::with('restoran')
-            ->where('status', true)
-            ->orderBy('poin_dibutuhkan')
-            ->get();
 
         // Food posted today by FnB owners.
         $makanans = DaftarMakanan::with('penjual')
@@ -82,16 +75,12 @@ class PenukaranPoinController extends Controller
         return view('courier.redeempoints', compact(
             'courier',
             'kontribusi',
-            'produkMitras',
             'makanans'
         ));
     }
 
     /**
-     * Display redemption confirmation.
-     *
-     * type=food    : FnB food
-     * type=partner : Partner reward
+     * Display redemption confirmation for FnB food.
      */
     public function confirm(Request $request, $id)
     {
@@ -99,70 +88,42 @@ class PenukaranPoinController extends Controller
 
         $kontribusi = $this->contributionFor($courier);
 
-        $type = $request->query('type', 'partner');
+        $type = $request->query('type', 'food');
 
         abort_unless(
-            in_array($type, ['food', 'partner'], true),
+            $type === 'food',
             404
         );
 
-        $makanan = null;
-        $produkMitra = null;
+        $makanan = DaftarMakanan::with('penjual')
+            ->findOrFail($id);
+
+        $postedToday =
+            $makanan->posted_at !== null &&
+            $makanan->posted_at->toDateString()
+                === today()->toDateString();
+
+        $canRedeem =
+            $postedToday &&
+            $makanan->status &&
+            $makanan->stok > 0 &&
+            $kontribusi->total_point >=
+                $makanan->poin_dibutuhkan;
+
         $penukaran = null;
-        $canRedeem = false;
-
-        if ($type === 'food') {
-
-            $makanan = DaftarMakanan::with('penjual')
-                ->findOrFail($id);
-
-            $postedToday =
-                $makanan->posted_at !== null &&
-                $makanan->posted_at->toDateString()
-                    === today()->toDateString();
-
-            $canRedeem =
-                $postedToday &&
-                $makanan->status &&
-                $makanan->stok > 0 &&
-                $kontribusi->total_point >=
-                    $makanan->poin_dibutuhkan;
-
-            if ($request->filled('receipt')) {
-                $penukaran = PenukaranPoin::with(
-                    'daftarMakanan.penjual'
-                )
-                    ->where('user_id', $courier->id)
-                    ->where('daftar_makanan_id', $makanan->id)
-                    ->findOrFail($request->query('receipt'));
-            }
-
-        } else {
-
-            $produkMitra = ProdukMitra::with('restoran')
-                ->findOrFail($id);
-
-            $canRedeem =
-                $produkMitra->status &&
-                $produkMitra->stok > 0 &&
-                $kontribusi->total_point >=
-                    $produkMitra->poin_dibutuhkan;
-
-            if ($request->filled('receipt')) {
-                $penukaran = PenukaranPoin::with(
-                    'produkMitra.restoran'
-                )
-                    ->where('user_id', $courier->id)
-                    ->where('produk_mitra_id', $produkMitra->id)
-                    ->findOrFail($request->query('receipt'));
-            }
+        if ($request->filled('receipt')) {
+            $penukaran = PenukaranPoin::with(
+                'daftarMakanan.penjual'
+            )
+                ->where('user_id', $courier->id)
+                ->where('daftar_makanan_id', $makanan->id)
+                ->findOrFail($request->query('receipt'));
         }
 
         return view('courier.redeem-confirm', compact(
             'courier',
             'kontribusi',
             'makanan',
-            'produkMitra',
             'type',
             'canRedeem',
             'penukaran'
@@ -170,27 +131,25 @@ class PenukaranPoinController extends Controller
     }
 
     /**
-     * Process food or partner redemption.
+     * Process food redemption.
      */
     public function redeem(Request $request, $id)
     {
         $courier = $this->courier();
 
         $request->validate([
-            'type' => 'nullable|in:food,partner',
+            'type' => 'nullable|in:food',
         ]);
 
-        $type = $request->input('type', 'partner');
+        $type = $request->input('type', 'food');
 
         // Ensure contribution record exists.
         $this->contributionFor($courier);
 
         $penukaran = DB::transaction(function () use (
             $courier,
-            $id,
-            $type
+            $id
         ) {
-
             // Lock courier balance.
             $lockedCourier = User::whereKey($courier->id)
                 ->lockForUpdate()
@@ -210,52 +169,26 @@ class PenukaranPoinController extends Controller
                 ))
                 : (int) $kontribusi->total_point;
 
-            $makanan = null;
-            $produkMitra = null;
+            // Lock selected food.
+            $makanan = DaftarMakanan::whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($type === 'food') {
+            $postedToday =
+                $makanan->posted_at !== null &&
+                $makanan->posted_at->toDateString()
+                    === today()->toDateString();
 
-                // Lock selected food.
-                $makanan = DaftarMakanan::whereKey($id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
+            abort_unless(
+                $makanan->status &&
+                $makanan->stok > 0 &&
+                $postedToday,
+                409,
+                'Makanan sudah tidak tersedia atau bukan posting hari ini.'
+            );
 
-                $postedToday =
-                    $makanan->posted_at !== null &&
-                    $makanan->posted_at->toDateString()
-                        === today()->toDateString();
-
-                abort_unless(
-                    $makanan->status &&
-                    $makanan->stok > 0 &&
-                    $postedToday,
-                    409,
-                    'Makanan sudah tidak tersedia atau bukan posting hari ini.'
-                );
-
-                // Calculate points from current food price.
-                $pointsUsed = $makanan->poin_dibutuhkan;
-
-            } elseif ($type === 'partner') {
-
-                // Lock selected partner product.
-                $produkMitra = ProdukMitra::whereKey($id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                abort_unless(
-                    $produkMitra->status &&
-                    $produkMitra->stok > 0,
-                    409,
-                    'Produk partner sedang tidak tersedia.'
-                );
-
-                $pointsUsed = (int) $produkMitra->poin_dibutuhkan;
-
-            } else {
-
-                abort(422, 'Jenis penukaran tidak valid.');
-            }
+            // Calculate points from current food price.
+            $pointsUsed = $makanan->poin_dibutuhkan;
 
             // Check contribution balance.
             abort_if(
@@ -273,36 +206,19 @@ class PenukaranPoinController extends Controller
             $kontribusi->total_point = $remainingPoints;
             $kontribusi->save();
 
-            if ($type === 'food') {
-
-                // Reduce food stock.
-                $makanan->stok = (int) $makanan->stok - 1;
-                $makanan->save();
-
-                // Record food redemption.
-                return PenukaranPoin::create([
-                    'user_id' => $courier->id,
-                    'produk_mitra_id' => null,
-                    'daftar_makanan_id' => $makanan->id,
-                    'jumlah_poin_digunakan' => $pointsUsed,
-                ]);
-
-            } else {
-
-                // Reduce partner product stock.
-                $produkMitra->stok =
-                    (int) $produkMitra->stok - 1;
-
-                $produkMitra->save();
-
-                // Record partner redemption.
-                return PenukaranPoin::create([
-                    'user_id' => $courier->id,
-                    'produk_mitra_id' => $produkMitra->id,
-                    'daftar_makanan_id' => null,
-                    'jumlah_poin_digunakan' => $pointsUsed,
-                ]);
+            // Reduce food stock.
+            $makanan->stok = max(0, (int) $makanan->stok - 1);
+            if ($makanan->stok === 0) {
+                $makanan->status = false;
             }
+            $makanan->save();
+
+            // Record food redemption.
+            return PenukaranPoin::create([
+                'user_id' => $courier->id,
+                'daftar_makanan_id' => $makanan->id,
+                'jumlah_poin_digunakan' => $pointsUsed,
+            ]);
         });
 
         // Display receipt on confirmation page.

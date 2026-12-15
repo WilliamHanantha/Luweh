@@ -36,7 +36,7 @@ class PengirimanController extends Controller
             'assigned' => 'Kurir Ditemukan',
             'picked up' => 'Dalam Pengiriman',
             'completed', 'complete' => $isDelivery ? 'Pesanan Sampai' : 'Pesanan Diambil',
-            'cancelled' => 'Pesanan Dibatalkan',
+            'canceled', 'cancelled' => 'Pesanan Dibatalkan',
             default => 'Status: ' . $pesanan->status,
         };
 

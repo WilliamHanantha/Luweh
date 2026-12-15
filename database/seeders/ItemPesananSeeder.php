@@ -5,7 +5,6 @@ namespace Database\Seeders;
 use App\Models\DaftarMakanan;
 use App\Models\ItemPesanan;
 use App\Models\Pesanan;
-use App\Models\Restoran;
 use Illuminate\Database\Seeder;
 
 class ItemPesananSeeder extends Seeder

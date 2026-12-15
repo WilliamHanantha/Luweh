@@ -132,11 +132,6 @@ class Pesanan extends Model
         return $jumlah;
     }
 
-    public function restoran()
-    {
-        return $this->belongsTo(Restoran::class);
-    }
-
     public function fnbOwner()
     {
         return $this->belongsTo(User::class, 'fnb_user_id');

@@ -94,9 +94,11 @@ class RestoranController extends Controller
                 return $resto;
             });
 
-        // Makanan aktif yang namanya cocok
+        // Makanan aktif yang stoknya masih tersedia dan namanya cocok
         $makanans = DaftarMakanan::with('penjual')
             ->where('status', true)
+            ->where('stok', '>', 0)
+            ->whereHas('penjual', fn ($q) => $q->where('role', 'fnb-owner'))
             ->whereRaw('LOWER(nama_makanan) LIKE ?', [$pola])
             ->orderBy('harga')
             ->get();

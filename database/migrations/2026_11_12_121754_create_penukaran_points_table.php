@@ -16,8 +16,9 @@ return new class extends Migration
                 ->constrained('users')
                 ->restrictOnDelete();
 
-            $table->foreignId('produk_mitra_id')
-                ->constrained('produk_mitras')
+            $table->foreignId('daftar_makanan_id')
+                ->nullable()
+                ->constrained('daftar_makanans')
                 ->restrictOnDelete();
 
             $table->unsignedInteger('jumlah_poin_digunakan');

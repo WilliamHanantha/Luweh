@@ -10,45 +10,24 @@
 @section('content')
 
 @php
-    $isFood = $type === 'food';
-
     if ($penukaran) {
         $receiptFood = $penukaran->daftarMakanan;
-        $receiptPartner = $penukaran->produkMitra;
 
-        $receiptIsFood = $receiptFood !== null;
+        $receiptName = optional($receiptFood)->nama_makanan;
 
-        $receiptName = $receiptIsFood
-            ? $receiptFood->nama_makanan
-            : optional($receiptPartner)->nama_produk;
+        $receiptImage = optional($receiptFood)->gambar ?: optional($receiptFood)->image;
 
-        $receiptImage = $receiptIsFood
-            ? ($receiptFood->gambar ?: $receiptFood->image)
-            : optional($receiptPartner)->gambar;
-
-        $receiptOwner = $receiptIsFood
-            ? (optional($receiptFood->penjual)->name ?? 'LUWEH Seller')
-            : (optional(optional($receiptPartner)->restoran)->nama_resto ?? 'LUWEH Partner');
+        $receiptOwner = optional(optional($receiptFood)->penjual)->name ?? 'LUWEH Seller';
     } else {
-        $currentItem = $isFood ? $makanan : $produkMitra;
+        $currentName = $makanan->nama_makanan;
 
-        $currentName = $isFood
-            ? $makanan->nama_makanan
-            : $produkMitra->nama_produk;
+        $currentImage = $makanan->gambar ?: $makanan->image;
 
-        $currentImage = $isFood
-            ? ($makanan->gambar ?: $makanan->image)
-            : $produkMitra->gambar;
+        $currentDescription = $makanan->deskripsi;
 
-        $currentDescription = $currentItem->deskripsi;
+        $currentOwner = optional($makanan->penjual)->name ?? 'LUWEH Seller';
 
-        $currentOwner = $isFood
-            ? (optional($makanan->penjual)->name ?? 'LUWEH Seller')
-            : (optional($produkMitra->restoran)->nama_resto ?? 'LUWEH Partner');
-
-        $pointsRequired = $isFood
-            ? $makanan->poin_dibutuhkan
-            : $produkMitra->poin_dibutuhkan;
+        $pointsRequired = $makanan->poin_dibutuhkan;
     }
 
     $receiptImageUrl = !empty($receiptImage)
@@ -101,9 +80,7 @@
 
             <div class="receipt-detail">
                 <span>Redemption Type</span>
-                <strong>
-                    {{ $receiptIsFood ? 'Food' : 'Partner Product' }}
-                </strong>
+                <strong>Food</strong>
             </div>
 
             <div class="text-center my-4">
@@ -196,12 +173,10 @@
                     {{ $currentDescription }}
                 </p>
 
-                @if ($isFood)
-                    <p class="text-muted">
-                        Original Price:
-                        Rp{{ number_format($makanan->harga, 0, ',', '.') }}
-                    </p>
-                @endif
+                <p class="text-muted">
+                    Original Price:
+                    Rp{{ number_format($makanan->harga, 0, ',', '.') }}
+                </p>
 
             </div>
 
@@ -233,21 +208,10 @@
                 </strong>
             </div>
 
-            @if ($isFood)
-
-                <div class="confirm-detail">
-                    <span>Available Food Stock</span>
-                    <strong>{{ $makanan->stok }}</strong>
-                </div>
-
-            @else
-
-                <div class="confirm-detail">
-                    <span>Available Product Stock</span>
-                    <strong>{{ $produkMitra->stok }}</strong>
-                </div>
-
-            @endif
+            <div class="confirm-detail">
+                <span>Available Food Stock</span>
+                <strong>{{ $makanan->stok }}</strong>
+            </div>
 
             <hr>
 
@@ -263,10 +227,7 @@
                 </div>
 
                 <form
-                    action="{{ route(
-                        'courier.redeem.store',
-                        $isFood ? $makanan->id : $produkMitra->id
-                    ) }}"
+                    action="{{ route('courier.redeem.store', $makanan->id) }}"
                     method="POST"
                 >
                     @csrf
@@ -290,14 +251,14 @@
 
                 <div class="alert alert-warning">
 
-                    @if ($isFood && (
+                    @if (
                         !$makanan->posted_at ||
                         $makanan->posted_at->toDateString() !== today()->toDateString()
-                    ))
+                    )
 
                         This food is no longer available for today's redemption.
 
-                    @elseif (!$currentItem->status || $currentItem->stok <= 0)
+                    @elseif (!$makanan->status || $makanan->stok <= 0)
 
                         This item is currently unavailable.
 

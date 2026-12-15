@@ -15,6 +15,7 @@ class FoodListController extends Controller
 
         $makanans = $restoran->daftarMakanans()
             ->where('status', true)
+            ->where('stok', '>', 0)
             ->get();
 
         // Ambil kuantitas sementara dari session lokal jika ada untuk resto ini
@@ -58,10 +59,10 @@ class FoodListController extends Controller
 
             foreach ($items as $makananId => $qty) {
                 $makanan = $makanans->get($makananId);
-                if (!$makanan) {
+                if (!$makanan || !$makanan->status || (int) $makanan->stok <= 0) {
                     continue;
                 }
-                $validItems[$makanan->id] = min($qty, max(1, (int) $makanan->stok));
+                $validItems[$makanan->id] = min($qty, (int) $makanan->stok);
             }
 
             if (empty($validItems)) {

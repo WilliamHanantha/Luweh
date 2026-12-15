@@ -149,17 +149,18 @@ class OrderNowController extends Controller
             // Sinkronkan kuantitas lokal terbaru dari halaman Order Now jika dikirim
             if ($request->has('items') && is_array($request->input('items'))) {
                 $cart = session('order_cart', []);
+                $rawItems = $request->input('items');
+                $makanans = DaftarMakanan::whereIn('id', array_keys($rawItems))->get()->keyBy('id');
                 $updatedItems = [];
-                foreach ($request->input('items') as $makananId => $qty) {
+                foreach ($rawItems as $makananId => $qty) {
                     $q = (int) $qty;
-                    if ($q > 0) {
-                        $updatedItems[(int) $makananId] = $q;
+                    $makanan = $makanans->get((int) $makananId);
+                    if ($q > 0 && $makanan && $makanan->status && (int) $makanan->stok > 0) {
+                        $updatedItems[(int) $makananId] = min($q, (int) $makanan->stok);
                     }
                 }
-                if (!empty($updatedItems)) {
-                    $cart['items'] = $updatedItems;
-                    session(['order_cart' => $cart]);
-                }
+                $cart['items'] = $updatedItems;
+                session(['order_cart' => $cart]);
             }
         }
 
@@ -251,9 +252,10 @@ class OrderNowController extends Controller
 
             $price = 0;
             $totalBeratGram = 0;
+            $createdCount = 0;
             foreach ($cartItems as $makananId => $qty) {
                 $makanan = $makanans->get($makananId);
-                if (!$makanan || $qty <= 0 || $makanan->stok <= 0) {
+                if (!$makanan || !$makanan->status || $qty <= 0 || $makanan->stok <= 0) {
                     continue;
                 }
 
@@ -265,6 +267,7 @@ class OrderNowController extends Controller
                     'daftar_makanan_id' => $makanan->id,
                     'kuantitas'         => $validQty,
                 ]);
+                $createdCount++;
 
                 // Kurangi stok makanan sesuai kuantitas pesanan customer
                 $sisaStok = max(0, (int) $makanan->stok - $validQty);
@@ -278,6 +281,11 @@ class OrderNowController extends Controller
                 $totalBeratGram += $beratItem * $validQty;
             }
 
+            if ($createdCount === 0) {
+                $pesanan->delete();
+                return null;
+            }
+
             $pesanan->update([
                 'total_berat_makanan' => $totalBeratGram,
                 'total_harga'         => $price,
@@ -285,6 +293,11 @@ class OrderNowController extends Controller
 
             return $pesanan;
             });
+
+        if (!$pesanan) {
+            session()->forget(['order_cart', 'order_method']);
+            return redirect('/customer-home')->with('pesan', 'Maaf, stok makanan yang dipilih sudah habis.');
+        }
 
         // Bersihkan cart lokal setelah order dikonfirmasi
         session()->forget(['order_cart', 'order_method']);
