@@ -4,26 +4,51 @@ namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
 use App\Models\Pesanan;
+use Illuminate\Http\Request;
 
 class NotifikasiController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        Pesanan::expireStaleOrders();
+        // Orders adalah tab awal; notifikasi memiliki daftar terpisah.
+        $activeTab = $request->query('tab') === 'notifications' ? 'notifications' : 'orders';
+        $notificationFilter = $request->query('filter') === 'all' ? 'all' : 'unread';
 
-        $notifikasis = Notifikasi::where('user_id', auth()->id())
-            ->with('pesanan.fnbOwner')
-            ->latest()
-            ->get();
+        // Pertahankan mekanisme timeout pesanan pada tab Orders.
+        if ($activeTab === 'orders') {
+            Pesanan::expireStaleOrders();
+        }
 
-        // Riwayat pesanan tetap tersedia jika push notification gagal
-        $pesanans = Pesanan::where('user_id', auth()->id())
-            ->where('status', '!=', 'Keranjang')
-            ->with('fnbOwner')
-            ->latest()
-            ->get();
+        $notificationQuery = Notifikasi::where('user_id', auth()->id());
+        $unreadCount = (clone $notificationQuery)->whereNull('read_at')->count();
+
+        $notifikasis = null;
+        $pesanans = null;
+
+        if ($activeTab === 'notifications') {
+            if ($notificationFilter === 'unread') {
+                $notificationQuery->whereNull('read_at');
+            }
+
+            $notifikasis = $notificationQuery
+                ->with('pesanan.fnbOwner')
+                ->latest()->orderByDesc('id')
+                ->paginate(8)
+                ->appends(['tab' => 'notifications', 'filter' => $notificationFilter]);
+        } else {
+            // Riwayat pesanan tetap tersedia jika push notification gagal.
+            $pesanans = Pesanan::where('user_id', auth()->id())
+                ->where('status', '!=', 'Keranjang')
+                ->with('fnbOwner')
+                ->latest()->orderByDesc('id')
+                ->paginate(8)
+                ->appends(['tab' => 'orders']);
+        }
 
         return view('customer.activity', compact(
+            'activeTab',
+            'notificationFilter',
+            'unreadCount',
             'notifikasis',
             'pesanans'
         ));
