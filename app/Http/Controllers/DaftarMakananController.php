@@ -69,13 +69,24 @@ class DaftarMakananController extends Controller
         ]);
 
         $makanan = DaftarMakanan::findOrFail($id);
+
         $makanan->stok = (int) $request->stok;
         $makanan->status = true;
+
+        // Record the publication date and time.
+        $makanan->posted_at = now();
+
         $makanan->save();
 
         return redirect('/fnb-owner')
-            ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil di-post dengan stok ' . $makanan->stok . '!');
+            ->with(
+                'success',
+                'Menu "' . $makanan->nama_makanan .
+                '" berhasil di-post dengan stok ' .
+                $makanan->stok . '!'
+            );
     }
+
 
     public function create()
     {
@@ -119,16 +130,26 @@ class DaftarMakananController extends Controller
         $makanan = DaftarMakanan::findOrFail($id);
 
         if ($makanan->status) {
+
             $makanan->status = false;
             $makanan->stok = 0;
+
+            // Clear publication timestamp when deactivated.
+            $makanan->posted_at = null;
+
             $makanan->save();
 
             return redirect('/fnb-owner')
-                ->with('success', 'Menu "' . $makanan->nama_makanan . '" berhasil dinonaktifkan!');
+                ->with(
+                    'success',
+                    'Menu "' . $makanan->nama_makanan .
+                    '" berhasil dinonaktifkan!'
+                );
         }
 
         return redirect('/fnb-owner/' . $id . '/set-quantity');
     }
+
 
     public function destroy(Request $request, $id)
     {

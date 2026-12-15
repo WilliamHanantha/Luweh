@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Confirm Redemption')
@@ -8,21 +9,80 @@
 
 @section('content')
 
+@php
+    $isFood = $type === 'food';
+
+    if ($penukaran) {
+        $receiptFood = $penukaran->daftarMakanan;
+        $receiptPartner = $penukaran->produkMitra;
+
+        $receiptIsFood = $receiptFood !== null;
+
+        $receiptName = $receiptIsFood
+            ? $receiptFood->nama_makanan
+            : optional($receiptPartner)->nama_produk;
+
+        $receiptImage = $receiptIsFood
+            ? ($receiptFood->gambar ?: $receiptFood->image)
+            : optional($receiptPartner)->gambar;
+
+        $receiptOwner = $receiptIsFood
+            ? (optional($receiptFood->penjual)->name ?? 'LUWEH Seller')
+            : (optional(optional($receiptPartner)->restoran)->nama_resto ?? 'LUWEH Partner');
+    } else {
+        $currentItem = $isFood ? $makanan : $produkMitra;
+
+        $currentName = $isFood
+            ? $makanan->nama_makanan
+            : $produkMitra->nama_produk;
+
+        $currentImage = $isFood
+            ? ($makanan->gambar ?: $makanan->image)
+            : $produkMitra->gambar;
+
+        $currentDescription = $currentItem->deskripsi;
+
+        $currentOwner = $isFood
+            ? (optional($makanan->penjual)->name ?? 'LUWEH Seller')
+            : (optional($produkMitra->restoran)->nama_resto ?? 'LUWEH Partner');
+
+        $pointsRequired = $isFood
+            ? $makanan->poin_dibutuhkan
+            : $produkMitra->poin_dibutuhkan;
+    }
+
+    $receiptImageUrl = !empty($receiptImage)
+        ? (
+            preg_match('/^https?:\/\//i', $receiptImage)
+                ? $receiptImage
+                : asset(ltrim($receiptImage, '/'))
+        )
+        : null;
+
+    $currentImageUrl = !empty($currentImage)
+        ? (
+            preg_match('/^https?:\/\//i', $currentImage)
+                ? $currentImage
+                : asset(ltrim($currentImage, '/'))
+        )
+        : null;
+@endphp
+
 <div class="confirm-container">
 
     {{-- SUCCESSFUL REDEMPTION RECEIPT --}}
     @if ($penukaran)
 
-        @php
-            $receiptProduct = $penukaran->produkMitra;
-        @endphp
-
         <div class="receipt-card">
 
             <div class="receipt-success">
                 <div class="success-icon">✓</div>
+
                 <h4>Penukaran Berhasil!</h4>
-                <p>Your points have been successfully redeemed.</p>
+
+                <p>
+                    Your points have been successfully redeemed.
+                </p>
             </div>
 
             <hr>
@@ -40,15 +100,30 @@
             </div>
 
             <div class="receipt-detail">
-                <span>Partner</span>
+                <span>Redemption Type</span>
                 <strong>
-                    {{ $receiptProduct->restoran->nama_resto ?? 'LUWEH Partner' }}
+                    {{ $receiptIsFood ? 'Food' : 'Partner Product' }}
                 </strong>
             </div>
 
-            <div class="receipt-detail">
-                <span>Product</span>
-                <strong>{{ $receiptProduct->nama_produk }}</strong>
+            <div class="text-center my-4">
+
+                @if ($receiptImageUrl)
+                    <img
+                        src="{{ $receiptImageUrl }}"
+                        alt="{{ $receiptName }}"
+                        class="confirm-product-image"
+                    >
+                @endif
+
+                <h5 class="fw-bold">
+                    {{ $receiptName }}
+                </h5>
+
+                <p class="text-muted">
+                    {{ $receiptOwner }}
+                </p>
+
             </div>
 
             <div class="receipt-detail">
@@ -70,8 +145,10 @@
 
             <div class="remaining-points">
                 <span>Remaining Contribution Points</span>
+
                 <h3>
-                    {{ number_format($kontribusi->total_point) }} Points
+                    {{ number_format($kontribusi->total_point) }}
+                    Points
                 </h3>
             </div>
 
@@ -84,7 +161,7 @@
 
         </div>
 
-    {{-- REDEMPTION CONFIRMATION FORM --}}
+    {{-- REDEMPTION CONFIRMATION --}}
     @else
 
         <div class="confirm-card">
@@ -92,31 +169,39 @@
             <h4>Redemption Summary</h4>
 
             <p class="text-muted">
-                Please review your selected reward before confirming.
+                Please review your selected item before confirming.
             </p>
 
             <hr>
 
             <div class="text-center mb-4">
 
-                @if ($produkMitra->gambar)
+                @if ($currentImageUrl)
                     <img
-                        src="{{ asset($produkMitra->gambar) }}"
-                        alt="{{ $produkMitra->nama_produk }}"
+                        src="{{ $currentImageUrl }}"
+                        alt="{{ $currentName }}"
                         class="confirm-product-image"
                     >
                 @endif
 
                 <h5 class="fw-bold">
-                    {{ $produkMitra->nama_produk }}
+                    {{ $currentName }}
                 </h5>
 
                 <p class="text-muted">
-                    Partner:
-                    {{ $produkMitra->restoran->nama_resto ?? 'LUWEH Partner' }}
+                    {{ $currentOwner }}
                 </p>
 
-                <p>{{ $produkMitra->deskripsi }}</p>
+                <p>
+                    {{ $currentDescription }}
+                </p>
+
+                @if ($isFood)
+                    <p class="text-muted">
+                        Original Price:
+                        Rp{{ number_format($makanan->harga, 0, ',', '.') }}
+                    </p>
+                @endif
 
             </div>
 
@@ -124,6 +209,7 @@
 
             <div class="confirm-detail">
                 <span>Available Points</span>
+
                 <strong>
                     {{ number_format($kontribusi->total_point) }}
                 </strong>
@@ -131,50 +217,96 @@
 
             <div class="confirm-detail">
                 <span>Points Required</span>
+
                 <strong>
-                    {{ number_format($produkMitra->poin_dibutuhkan) }}
+                    {{ number_format($pointsRequired) }}
                 </strong>
             </div>
 
             <div class="confirm-detail">
                 <span>Remaining Points After Redemption</span>
+
                 <strong>
                     {{ number_format(
-                        max(0, $kontribusi->total_point -
-                        $produkMitra->poin_dibutuhkan)
+                        max(0, $kontribusi->total_point - $pointsRequired)
                     ) }}
                 </strong>
             </div>
+
+            @if ($isFood)
+
+                <div class="confirm-detail">
+                    <span>Available Food Stock</span>
+                    <strong>{{ $makanan->stok }}</strong>
+                </div>
+
+            @else
+
+                <div class="confirm-detail">
+                    <span>Available Product Stock</span>
+                    <strong>{{ $produkMitra->stok }}</strong>
+                </div>
+
+            @endif
 
             <hr>
 
             @if ($canRedeem)
 
                 <div class="alert alert-info">
-                    Are you sure you want to redeem this product?
-                    The required contribution points will be deducted
-                    from your balance.
+                    Are you sure you want to redeem this item?
+
+                    <br><br>
+
+                    {{ number_format($pointsRequired) }}
+                    contribution points will be deducted from your balance.
                 </div>
 
                 <form
-                    action="{{ route('courier.redeem.store', $produkMitra->id) }}"
+                    action="{{ route(
+                        'courier.redeem.store',
+                        $isFood ? $makanan->id : $produkMitra->id
+                    ) }}"
                     method="POST"
                 >
                     @csrf
+
+                    <input
+                        type="hidden"
+                        name="type"
+                        value="{{ $type }}"
+                    >
 
                     <button
                         type="submit"
                         class="btn btn-success w-100"
                     >
-                        Konfirmasi Penukaran
+                        Confirm Redemption
                     </button>
+
                 </form>
 
             @else
 
                 <div class="alert alert-warning">
-                    You cannot redeem this product because your points
-                    are insufficient or the product is unavailable.
+
+                    @if ($isFood && (
+                        !$makanan->posted_at ||
+                        $makanan->posted_at->toDateString() !== today()->toDateString()
+                    ))
+
+                        This food is no longer available for today's redemption.
+
+                    @elseif (!$currentItem->status || $currentItem->stok <= 0)
+
+                        This item is currently unavailable.
+
+                    @else
+
+                        Your contribution points are insufficient.
+
+                    @endif
+
                 </div>
 
             @endif
