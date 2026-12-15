@@ -147,7 +147,7 @@
                     window.location.href = data.redirect_url || '{{ route("courier.activity") }}';
                 }, 350);
             } else {
-                alert('Gagal mengambil pesanan. Silakan coba lagi.');
+                alert('Pesanan tidak lagi tersedia');
                 closePickModal();
             }
         })
